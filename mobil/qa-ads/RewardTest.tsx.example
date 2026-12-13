@@ -1,0 +1,29 @@
+import React,{useState,useRef,useEffect} from 'react';
+import {View} from 'react-native';
+import ads,{AdEventType,TestIds,RewardedAd,RewardedAdEventType} from 'react-native-google-mobile-ads';
+import {Button,styles as u,T} from './ui';
+export function RewardTest(){
+ const [count,set]=useState(0),[busy,lock]=useState(false),[error,warn]=useState(false);
+ const cleanup=useRef<()=>void>(()=>{});
+ useEffect(()=>()=>cleanup.current(),[]);
+ const show=async()=>{
+   lock(true);warn(false);
+   let live=true,earned=false;
+   const listeners:(()=>void)[]=[];
+   const end=()=>{live=false;listeners.forEach(f=>f());clearTimeout(timer)};
+   const fail=()=>{if(live){end();lock(false);warn(true)}};
+   const timer=setTimeout(fail,30000);
+   cleanup.current=end;
+   try{
+    await ads().initialize();
+    if(!live)return;
+    const ad=RewardedAd.createForAdRequest(TestIds.REWARDED,{requestNonPersonalizedAdsOnly:true});
+    listeners.push(ad.addAdEventListener(RewardedAdEventType.LOADED,()=>{clearTimeout(timer);void ad.show().catch(fail)}),
+      ad.addAdEventListener(RewardedAdEventType.EARNED_REWARD,()=>{if(live&&!earned){earned=true;set(n=>n+1)}}),
+      ad.addAdEventListener(AdEventType.ERROR,fail),ad.addAdEventListener(AdEventType.CLOSED,()=>{end();lock(false)}));
+    ad.load();
+   }catch{fail()}
+ };
+ return <View style={u.block}><T>QA · {count} test ödülü. Hesaba jeton eklenmez.</T>
+ {error&&<T>Test reklamı yüklenemedi.</T>}<Button disabled={busy} label="İsteğe bağlı test reklamını izle" press={show}/></View>
+}

@@ -1,0 +1,73 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "vertales",
+  "account_id": "",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-08",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // public/ içindeki css, js ve ikonlar doğrudan sunulur; diğer her istek Worker'a gelir.
+  "assets": { "directory": "./public" },
+
+  "d1_databases": [
+    { "binding": "DB", "database_name": "vertales-db", "database_id": "", "migrations_dir": "migrations" }
+  ],
+  "r2_buckets": [
+    { "binding": "MEDYA", "bucket_name": "vertales-medya" }
+  ],
+
+  // Şifre sıfırlama e-postaları için. vertales.com Cloudflare'e taşınıp
+  // Sınırlı gönderimde vars.EPOSTA_ALICI_OZET için doğrulanmış küçük harfli alıcı adresinin SHA-256 özetini kullan.
+  // "send_email": [{ "name": "EPOSTA", "allowed_sender_addresses": ["sifre@hesap.vertales.com"] }],
+
+  "vars": {
+    "SITE_ADI": "Vertales",
+    "SLOGAN": "Hikâyeler dikey yaşar.",
+    "ILETISIM_EPOSTA": "iletisim@vertales.com",
+    "EPOSTA_GONDEREN": "sifre@hesap.vertales.com",
+    // İsteğe bağlı genel kapak ve küçük resim CDN'i. Bölüm dilimleri her zaman Worker'dan sunulur.
+    "MEDYA_URL": "",
+    "TURNSTILE_SITE_KEY": "",
+    "GA4_OLCUM_KIMLIGI": "",
+    "GOOGLE_SITE_DOGRULAMA": "",
+
+    // Yasal metinlerde hizmeti sunan kişi ya da şirket (kullanım koşulları, KVKK, mesafeli satış).
+    // Boşken metinler site adıyla yazılır. Örnek: "Ad Soyad" ya da "Şirket A.Ş. (MERSİS: ...)".
+    "YASAL_UNVAN": "",
+    "YASAL_ADRES": "",
+    "YASAL_IL": "",
+
+    // Özellik bayrakları: "1" açık, "0" kapalı
+    "OZELLIK_DIKEY_DIZI": "0",
+    "OZELLIK_JETON": "1",
+    "OKUR_EPOSTA": "0",
+    "MOBIL_PUSH": "1",
+    "MOBIL_GOOGLE": "1",
+    // Gerçek parayla jeton satışı (Stripe). Ayrıca STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, YASAL_UNVAN ve YASAL_ADRES gerekir.
+    "OZELLIK_JETON_SATIS": "1",
+    "OZELLIK_BEKLE": "1",
+    "OZELLIK_YORUM": "1",
+    "OZELLIK_YORUM_ONAY": "0",
+    "OZELLIK_YARATICI": "0",
+
+    // Botun token'ı gizli değer olarak girilir. Diğer Discord kimlikleri herkese açık tanımlayıcılardır.
+    "DISCORD_SUNUCU_ID": "",
+    "DISCORD_DUYURU_KANALI_ID": "",
+    "DISCORD_BOLUM_KANALI_ID": "",
+    "DISCORD_ROL_KANALI_ID": "",
+    "DISCORD_GUNLUK_KANALI_ID": "",
+    "DISCORD_DUYURU_ROL_ID": "",
+    "DISCORD_PUBLIC_KEY": ""
+  },
+
+  // Gece temizliği, Discord ve okur bildirimleri ayrı görevlerdir.
+  "triggers": { "crons": ["17 0 * * *", "*/5 * * * *", "*/10 * * * *"] },
+
+  "observability": { "redact_query_string": true, "enabled": true, "head_sampling_rate": 1 },
+
+  // www.vertales.com isteklerini Worker çıplak alan adına yönlendirir
+  "routes": [
+    { "pattern": "vertales.com", "custom_domain": true },
+    { "pattern": "www.vertales.com", "custom_domain": true }
+  ]
+}

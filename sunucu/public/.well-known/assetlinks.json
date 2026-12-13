@@ -1,0 +1,16 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.vertales.app",
+      "sha256_cert_fingerprints": [
+        "3A:FB:2F:B3:EF:E4:50:2A:C1:D1:CC:8E:99:46:8B:0C:21:F4:A8:49:2F:9A:65:8C:76:F9:4A:92:CD:A1:BF:B8",
+        "9D:AE:69:B7:A1:D9:09:42:93:4D:07:23:0C:3D:26:6D:CE:0C:F7:8D:6E:50:A7:42:B2:9B:F1:01:58:26:F0:C1",
+        "F2:72:FC:97:B2:2A:E4:DA:BC:44:D7:5A:F8:5F:23:17:56:12:73:11:F5:CD:CB:68:3E:92:45:2B:2F:BA:CD:33"
+      ]
+    }
+  }
+]

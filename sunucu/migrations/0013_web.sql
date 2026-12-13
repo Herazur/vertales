@@ -1,0 +1,15 @@
+-- Shared reader records. No changes to existing table layouts.
+CREATE TABLE okur_ayar(okur INTEGER PRIMARY KEY REFERENCES kullanicilar(id) ON DELETE CASCADE, veri TEXT NOT NULL DEFAULT '{}', hedef INTEGER NOT NULL DEFAULT 1, avatar TEXT, degisim INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE sahneler(okur INTEGER NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE, bolum INTEGER NOT NULL REFERENCES bolumler(id) ON DELETE CASCADE, konum INTEGER NOT NULL CHECK(konum BETWEEN 0 AND 10000), zaman INTEGER NOT NULL, PRIMARY KEY(okur,bolum,konum));
+CREATE TABLE okur_sure(okur INTEGER NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE, gun TEXT NOT NULL, saniye INTEGER NOT NULL, son INTEGER NOT NULL, PRIMARY KEY(okur,gun));
+CREATE TABLE okur_goruldu(okur INTEGER NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE, bolum INTEGER NOT NULL REFERENCES bolumler(id) ON DELETE CASCADE, zaman INTEGER NOT NULL, PRIMARY KEY(okur,bolum));
+CREATE TABLE web_ayar(ad TEXT PRIMARY KEY, deger TEXT NOT NULL);
+CREATE TABLE web_sayac(gun TEXT NOT NULL, olay TEXT NOT NULL, adet INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(gun,olay));
+CREATE TABLE web_premium(okur INTEGER PRIMARY KEY REFERENCES kullanicilar(id) ON DELETE CASCADE, kod TEXT NOT NULL UNIQUE, oturum TEXT UNIQUE, abonelik TEXT UNIQUE, durum TEXT NOT NULL, bitis INTEGER NOT NULL DEFAULT 0, iptal INTEGER NOT NULL DEFAULT 0, zaman INTEGER NOT NULL, kontrol INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE web_ziyaret(gun TEXT NOT NULL,okur INTEGER NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE,platform TEXT NOT NULL,PRIMARY KEY(gun,okur,platform));
+CREATE TABLE posta_durum(kod TEXT PRIMARY KEY, durum TEXT NOT NULL, zaman INTEGER NOT NULL);
+CREATE TABLE web_bildirim(id INTEGER PRIMARY KEY AUTOINCREMENT, bolum INTEGER NOT NULL REFERENCES bolumler(id) ON DELETE CASCADE, mesaj TEXT NOT NULL, zaman INTEGER NOT NULL);
+CREATE TABLE web_gonderim(duyuru INTEGER NOT NULL REFERENCES web_bildirim(id) ON DELETE CASCADE, kanal INTEGER NOT NULL REFERENCES okur_kanallari(id) ON DELETE CASCADE, durum TEXT NOT NULL, PRIMARY KEY(duyuru,kanal));
+CREATE INDEX web_ilerleme_tarih ON ilerleme(guncelleme);
+CREATE INDEX web_sahne_okur ON sahneler(okur,zaman);
+CREATE INDEX web_makbuz_acik ON mobil_makbuz(platform,iade,kullanici_id);
