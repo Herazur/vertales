@@ -1,40 +1,43 @@
 // Jeton satın alma: paket özeti ve satış onayı, Stripe'a yönlendirme, ödeme dönüşü ve Stripe bildirimleri.
 import { premiumOlay } from '../premium.js';
-import { html, ham } from "../html.js";
+import { html } from "../html.js";
 import { sayfa, hataSayfasi } from "./kabuk.js";
 import { ik } from "./bilesenler.js";
 import { yonlendir, bildir, formOku, ayniKaynak, guvenliDevam } from "../cekirdek.js";
 import { denemeAsildi, denemeKaydet } from "../oturum.js";
 import { jetonlaAcilanBolumVar } from "../veri.js";
 import {
-  PAKETLER, paketGetir, tutarYaz, satisDurumu, stripeTestModu, SIPARIS_DESENI, OTURUM_DESENI,
+  paketGetir, tutarYaz, satisDurumu, stripeTestModu, SIPARIS_DESENI, OTURUM_DESENI,
   siparisNo, siparisGetir, siparisOlustur, siparisOturumu, siparisIptal,
   odemeOturumuAc, oturumGetir, oturumSipariseAit, oturumuIsle, imzaDogrula, bildirimIsle
 } from "../odeme.js";
 import { mesafeliSozlesme } from "./metinler.js";
 
 // Satın almadan sonra dönülecek bölüm (kilit sayfasından gelindiyse)
-const devamDegeri = deger => typeof deger === "string" && deger ? guvenliDevam(deger.slice(0, 512)) : "";
-const devamEki = devam => (devam ? `&devam=${encodeURIComponent(devam)}` : "");
+export const devamDegeri = deger => typeof deger === "string" && deger ? guvenliDevam(deger.slice(0, 512)) : "";
+export const devamEki = devam => (devam ? `&devam=${encodeURIComponent(devam)}` : "");
 
 export async function jetonKullanimNotu(c) {
   return await jetonlaAcilanBolumVar(c.env, c.ozellik) ? "" : html`<p class="kucuk-not paket-not">Şu anda jetonla açılan bir bölüm yayında değil. Jetonların hesabında kalır ve bu bölümler yayımlandığında kullanılabilir.</p>`;
 }
 
-// /jeton sayfasındaki paket kartları
-export function paketKartlari(c, devam = "") {
-  return html`<div class="paketler">${PAKETLER.map(p => html`<a class="paket" href="/jeton/satin-al?paket=${p.id}${devamEki(devam)}">
-      ${p.etiket ? html`<span class="etiket">${p.etiket}</span>` : ""}
-      <span class="miktar"><span class="elmas">◆</span>${p.jeton}</span>
-      <span class="bonus">${p.bonus ? `+${p.bonus} bonus` : ham("&nbsp;")}</span>
-      <span class="fiyat">${tutarYaz(p.tutar)}</span></a>`)}</div>`;
+// Paketlerin listesi ve ödeme özeti aynı tahmini gösterir. Kesin hak ödeme anında belirlenir.
+export async function ilkBonusHakki(c) {
+  if (!c.kullanici || c.env.MOBIL_ILK_BONUS !== "1") return false;
+  return !await c.env.DB.prepare(
+    "SELECT 1 FROM cuzdan WHERE kullanici_id = ? AND neden = 'satin_alma' LIMIT 1"
+  ).bind(c.kullanici.id).first();
+}
+
+export function paketOzeti(paket, ilk) {
+  const taban = paket.jeton + paket.bonus;
+  const ek = ilk ? Math.floor(taban / 5) : 0;
+  return { ek, toplam: taban + ek };
 }
 
 async function ozetSayfasi(c, paket, devam, hata = "", siparis = siparisNo()) {
   const { test } = satisDurumu(c.env, c.ozellik, c);
-  const taban=paket.jeton+paket.bonus;
-  const ek=c.env.MOBIL_ILK_BONUS==='1'&&!await c.env.DB.prepare("SELECT 1 FROM cuzdan WHERE kullanici_id=? AND neden='satin_alma'").bind(c.kullanici.id).first()?Math.floor(taban/5):0;
-  const toplam=taban+ek;
+  const { ek, toplam } = paketOzeti(paket, await ilkBonusHakki(c));
   const kullanim = await jetonKullanimNotu(c);
   return sayfa(c, {
     baslik: "Jeton satın al", robots: "noindex",

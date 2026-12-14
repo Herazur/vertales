@@ -207,3 +207,19 @@ export async function yorumSayisi(env, bolumId) {
   const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM yorumlar WHERE bolum_id = ? AND durum = 'yayinda'").bind(bolumId).first();
   return r?.n || 0;
 }
+
+// Web cüzdanı. Filtreyi sayfalamadan önce uygula, mobil API'nin son 100 kaydını değiştirme.
+export async function jetonGecmisi(env, ozellik, id, yon, sinir, atla) {
+  const kosul = yon === "gelen" ? "AND c.miktar > 0" : yon === "giden" ? "AND c.miktar < 0" : "";
+  const { results } = await env.DB.prepare(
+    `SELECT c.miktar, c.neden, c.referans, c.olusturma, m.platform, s.ad, s.slug, b.no
+     FROM cuzdan c
+     LEFT JOIN mobil_makbuz m ON m.kullanici_id = c.kullanici_id AND m.ozet = substr(c.referans, 7)
+       AND c.referans LIKE 'mobil:%'
+     LEFT JOIN bolumler b ON b.id = CAST(substr(c.referans, 7) AS INTEGER)
+       AND c.neden = 'kilit' AND c.referans = 'bolum:' || b.id AND b.durum = 'yayinda' AND b.yayin <= ?
+     LEFT JOIN seriler s ON s.id = b.seri_id AND s.durum IN ('devam','tamamlandi') ${bicimKosulu(ozellik)}
+     WHERE c.kullanici_id = ? ${kosul} ORDER BY c.id DESC LIMIT ? OFFSET ?`
+  ).bind(Date.now(), id, sinir, atla).all();
+  return results;
+}

@@ -1,5 +1,5 @@
 // Okurun gördüğü sayfalar ve okuma/etkileşim uçları.
-import {toplu,cuzdanim} from '../web-okur.js';
+import {toplu} from '../web-okur.js';
 import {premiumSecenek} from '../premium.js';
 import { html, ham, kac } from "../html.js";
 import { bolumBitir, ilerlemeBolumu } from "../oduller.js";
@@ -9,14 +9,12 @@ import { sayfa, hataSayfasi } from "./kabuk.js";
 import {
   ik, kart, sayfalama, sira, miniSira, aboneButon, bolumBasligi, bosDurum, erisimEtiketi, bolumSatiri, bolumErisimi,
   kapakUrl, kareUrl, afisUrl, bolumKucukUrl, bolumDilimUrl, medyaUrl, dikeyMi, seriUrl, bolumUrl,
-  FANTASTIK_WEBTOON_YOLU, hareketAdi
+  FANTASTIK_WEBTOON_YOLU
 } from "./bilesenler.js";
 import { json, yonlendir, bildir, formOku, jsonOku, ayniKaynak, guvenliDevam } from "../cekirdek.js";
-import { BILET_SAAT, ERKEN_FIYAT, ERKEN_SINIR, erisimDurumu } from "../erisim.js";
+import { BILET_SAAT, ERKEN_FIYAT, erisimDurumu } from "../erisim.js";
 import * as V from "../veri.js";
 import { METINLER } from "./metinler.js";
-import { jetonKullanimNotu, paketKartlari } from "./odeme.js";
-import { satisDurumu } from "../odeme.js";
 import {
   GUNLER, GUN_KISA, GUN_MS, TUR_RENK, sayi, tarihKisa, tarihUzun, saat, kalan, onceSure, trGun, trGunAnahtari, aramaMetni, tamSayi, guvenliUrl
 } from "../yardimci.js";
@@ -133,7 +131,7 @@ function tanitimKartlari(c, seriler, takvim = false) {
     </a>`)}</div>`;
 }
 
-function erkenErisimRafi(c, bolumler) {
+export function erkenErisimRafi(c, bolumler) {
   if (!bolumler.length) return "";
   const not = !c.kullanici ? `Kaydol, ${ERKEN_FIYAT} hediye jetonla bir bölümü erkenden oku.` : "Hemen oku veya ücretsiz yayın tarihini bekle.";
   return html`<section class="bolum">${bolumBasligi("Erken erişim", not, "", "elmas")}
@@ -957,52 +955,7 @@ export async function apiOkundu(c) {
   return json(c, { tamam: true });
 }
 
-// ---------- Jeton, diziler ----------
-export async function jetonSayfasi(c) {
-  if (!c.ozellik.jeton) return hataSayfasi(c, 404);
-  const bakiye = c.kullanici ? c.bakiye ?? await V.bakiye(c.env, c.kullanici.id) : 0;
-  const [hareketler, erken] = await Promise.all([
-    c.kullanici ? V.cuzdanHareketleri(c.env, c.kullanici.id) : [],
-    V.erkenWebtoonBolumleri(c.env, Date.now(), c.kullanici?.id, 12)
-  ]);
-  const satis = satisDurumu(c.env, c.ozellik, c);
-  const kullanimNotu = satis.acik ? await jetonKullanimNotu(c) : "";
-  const devam = c.sorgu.get("devam") ? guvenliDevam(c.sorgu.get("devam")) : "";
-  return sayfa(c, {
-    baslik: "Jeton", robots: "noindex",
-    govde: html`<div class="kap dikey-bosluk">
-      <div class="cuzdan">
-        <span class="cuzdan-ust">Jeton bakiyen</span>
-        <div class="bakiye">◆ ${c.kullanici ? bakiye : "-"} <small>Jeton</small></div>
-        <span class="cuzdan-alt">${c.kullanici ? "Jetonlarını ücretli veya erken erişimdeki bölümleri açmak için kullanabilirsin." : html`<a href="/kayit?devam=/jeton">Kaydol, ${ERKEN_FIYAT} jeton kazan</a> veya <a href="/giris?devam=/jeton">giriş yap</a>.`}</span>
-      </div>
-      ${c.kullanici ? html`<a class="vurgu okur-bag" href="/oduller">${ik("hediye")}Günlük giriş ve davetlerle jeton kazan</a>` : ""}
-      ${await cuzdanim(c)}${erkenErisimRafi(c, erken)}
-      ${satis.acik ? html`<section>${bolumBasligi("Jeton yükle", devam ? "Ödemeden sonra kaldığın bölüme döneceksin." : "")}
-          ${satis.test ? html`<div class="uyari">Test modu: gerçek ödeme alınmaz.</div>` : ""}
-          ${kullanimNotu}
-          ${paketKartlari(c, devam)}
-          <p class="kucuk-not paket-not">Fiyatlara vergiler dahildir. Ödeme Stripe'ın güvenli sayfasında alınır. <a href="/sayfa/mesafeli">Mesafeli satış sözleşmesi</a></p>
-        </section>`
-        : html`<section class="panel"><h3>Jeton edinme</h3><p>Jeton satışı şu anda kapalı. Hediye jetonlar doğrudan hesabına eklenir.</p></section>`}
-      ${c.kullanici ? html`<section class="panel"><h3>Son jeton hareketleri</h3>
-        ${hareketler.length ? html`<div class="tablo-kap"><table class="tablo">
-          <thead><tr><th scope="col">İşlem</th><th scope="col">Tarih</th><th scope="col">Jeton</th></tr></thead>
-          <tbody>${hareketler.map(h => html`<tr><td>${hareketAdi(h)}</td><td>${tarihKisa(h.olusturma)}</td><td>${h.miktar > 0 ? "+" : ""}${h.miktar.toLocaleString("tr-TR")}</td></tr>`)}</tbody>
-        </table></div>` : html`<p>Henüz jeton hareketin yok.</p>`}
-      </section>` : ""}
-      <section>${bolumBasligi("Bölümler nasıl açılır?")}
-        <div class="adimlar">
-          <div class="adim"><span class="simge">${ik("hediye")}</span><div><b>Ücretsiz bölümler</b><p>Ücretsiz işaretli bölümleri üye olmadan okuyabilirsin.</p></div></div>
-          <div class="adim"><span class="simge">${ik("kilit")}</span><div><b>Ücretli bölümler</b><p>Seri sayfasında gösterilen jeton tutarını bir kez öde. Aynı hesapla tekrar okumak ücretsiz.</p></div></div>
-          ${c.ozellik.bekle ? html`<div class="adim"><span class="simge">${ik("saat")}</span><div><b>Bekle, ücretsiz oku</b><p>Uzun serilerde her ${BILET_SAAT} saatte bir bölüm için ücretsiz bilet kazanırsın.</p></div></div>` : ""}
-          <div class="adim"><span class="simge">${ik("elmas")}</span><div><b>Erken erişim</b><p>Seri başına en fazla ${ERKEN_SINIR} bölümü, bölüm başına ${ERKEN_FIYAT} jetonla erken oku. Her hafta sıradaki bölüm ücretsiz olur.</p></div></div>
-        </div>
-      </section>
-    </div>`
-  });
-}
-
+// ---------- Diziler ----------
 export async function dizilerSayfasi(c) {
   if (!c.ozellik.dikeyDizi) return hataSayfasi(c, 404);
   c.aktif = "diziler";

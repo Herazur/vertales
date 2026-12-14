@@ -1,0 +1,157 @@
+/* Jeton cüzdanı */
+.jeton-cuzdani {
+  --jc-yesil: #53deaf; --jc-pembe: #ff91aa;
+  max-width: 1190px; display: grid; grid-template-columns: minmax(0, 1fr);
+  gap: 34px; padding-block: 28px 44px;
+}
+:root[data-theme="light"] .jeton-cuzdani { --jc-yesil: #087154; --jc-pembe: #b32b50; }
+.jeton-cuzdani h2 { font-size: clamp(20px, 2vw, 24px); letter-spacing: -.035em; }
+.jeton-cuzdani .bolum { margin-top: 0; min-width: 0; }
+.jc-hero {
+  position: relative; overflow: hidden; isolation: isolate; display: grid; align-items: center;
+  border-radius: 24px; color: white; padding: 34px clamp(24px, 4vw, 48px);
+  background: radial-gradient(ellipse 40% 140% at 75% 100%, #aa68ff 0%, transparent 83%),
+    linear-gradient(110deg, #25154a 0%, #45208c 50%, #7434e4 80%, #48218e);
+  box-shadow: inset 0 0 0 1px #d6baff33;
+}
+.jc-hero::before {
+  content: ""; position: absolute; inset: 0; z-index: -2;
+  background: radial-gradient(circle, #ffffff45 1px, transparent 1.3px) 0 0 / 8px 8px;
+  mask-image: linear-gradient(130deg, #000, transparent 16%, transparent 65%, #000);
+}
+.jc-kapak {
+  position: absolute; z-index: -1; height: 110%; width: 48%; right: 3%; top: -5%;
+  filter: drop-shadow(0 12px 10px #27084e52);
+}
+.jc-ozet h1 { font-weight: 800; font-size: clamp(32px, 4vw, 46px); letter-spacing: -.045em; }
+.jc-ozet p { font-size: 16px; line-height: 1.55; color: #eee6ff; margin-top: 10px; max-width: 48%; }
+.jc-ozet p b { color: #ffda74; }
+.jc-ozet .jc-etiket { color: #e6dcff; font-size: 16px; letter-spacing: 0; font-weight: 600; }
+.jc-ozet .jc-tutar { font-size: 48px; font-weight: 800; line-height: 1.15; color: white; margin-top: 6px; overflow-wrap: anywhere; }
+.jc-tutar span { font-size: 21px; color: #ffda74; }
+.jc-eylem, .jc-bas, .jc-bas a, .jc-ilk, .jc-guven, .jc-ek, .jc-ek a, .jc-kod, .jc-kod label {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.jc-eylem { gap: 10px; margin-top: 22px; }
+.jc-eylem .btn { height: 44px; font-size: 14px; }
+.jc-eylem .btn-saydam { background: #230f5399; }
+.jc-eylem .btn-saydam:hover { background: #230f53c9; }
+.jc-eylem .btn:first-child { background: white; color: #37146f; }
+.jc-eylem .btn:first-child:hover { background: #eee3ff; }
+.jc-bas { justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.jc-bas a { color: var(--accent-2); font-size: 13px; font-weight: 700; min-height: 34px; gap: 6px; }
+.jc-bas .ikon { width: 17px; height: 17px; }
+.jc-not, .jeton-cuzdani .paket-not, .jc-ilk { margin: 0 0 14px; color: var(--text-2); font-size: 14px; }
+.jeton-cuzdani .uyari { margin-bottom: 12px; }
+.jc-ilk { background: var(--accent-soft); border-radius: 12px; padding: 12px 16px; flex-wrap: nowrap; font-weight: 600; }
+.jc-ilk .ikon, .jc-ek .ikon { color: var(--accent-2); }
+.jc-paketler {
+  display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 24px;
+}
+.jc-paket {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  position: relative; background: radial-gradient(ellipse at 50% 24%, #ffb54711, transparent 46%), var(--surface);
+  border: 1px solid var(--line); border-radius: 20px; padding: 18px 16px 16px;
+}
+.jc-avantaj {
+  background: radial-gradient(ellipse at 50% 0%, #9758ff35, transparent 82%), var(--surface);
+  border-color: var(--accent-2);
+}
+.jc-rozet {
+  position: absolute; top: 0; transform: translateY(-50%); white-space: nowrap;
+  background: #7540db; color: white; font-size: 12px; font-weight: 800; border-radius: 20px; padding: 4px 12px;
+}
+.jc-yigin { width: 130px; max-width: 100%; filter: drop-shadow(0 5px 7px #230e091f); }
+.jc-paket strong { font-size: 29px; font-weight: 800; line-height: 1.3; letter-spacing: -.03em; }
+.jc-paket strong span { font-size: 17px; letter-spacing: 0; }
+.jc-bonus { margin: 6px 0 18px; font-size: 13px; color: var(--muted); }
+.jc-bonus b { color: var(--jc-yesil); white-space: nowrap; }
+.jc-bonus b:last-child:not(:first-child) { display: block; }
+.jc-fiyat {
+  width: 100%; margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: 12px; min-height: 46px; background: var(--accent-soft); color: var(--accent-2);
+  font-size: 17px; font-weight: 800;
+}
+.jc-fiyat .ikon { width: 17px; }
+.jc-birim { color: var(--muted); font-size: 12px; margin-top: 10px; font-variant-numeric: tabular-nums; }
+.jc-paket:hover, .jc-paket:focus-visible { border-color: var(--accent-2); }
+.jc-avantaj .jc-fiyat, .jc-paket:hover .jc-fiyat, .jc-paket:focus-visible .jc-fiyat { color: white; background: var(--accent); }
+.jc-guven { margin-top: 16px; flex-wrap: nowrap; color: var(--muted); font-size: 13px; }
+.jc-guven .ikon { width: 16px; align-self: flex-start; }
+.jc-guven a { color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; }
+.jc-ek { justify-content: space-between; gap: 14px; margin-top: -12px; }
+.jc-kod { gap: 10px; }
+.jc-kod label, .jc-ek a { font-size: 14px; font-weight: 700; }
+.jc-kod input {
+  flex: 1; min-width: 105px; max-width: 220px; height: 44px; padding: 0 12px;
+  color: var(--text); background: var(--surface); border: 1px solid var(--line-2); border-radius: 12px;
+}
+.jc-kod .btn, .jc-ek a { height: 44px; padding: 0 14px; font-size: 14px; }
+.jc-ek a { border-radius: 12px; background: var(--accent-soft); }
+.jc-ek a:hover, .jc-bas > a:hover { text-decoration: underline; }
+.jc-bas nav { display: flex; background: var(--surface); border-radius: 12px; padding: 4px; border: 1px solid var(--line); }
+.jc-bas nav a { border-radius: 9px; padding: 0 18px; color: var(--muted); }
+.jc-bas nav a[aria-current="page"] { color: var(--accent-2); background: var(--accent-soft); }
+.jc-bas nav a:hover { color: var(--text); }
+.jc-liste, .jc-bos { background: var(--surface); border: 1px solid var(--line); margin: 0; border-radius: 18px; padding: 0 20px; }
+.jc-bos { padding: 30px 16px; text-align: center; font-size: 14px; color: var(--muted); }
+.jc-liste li { display: flex; align-items: center; gap: 14px; font-size: 14px; padding: 15px 0; }
+.jc-liste li + li { border-top: 1px solid var(--line); }
+.jc-liste li div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.jc-liste time, .jc-liste a { display: block; font-size: 12px; margin-top: 2px; color: var(--muted); }
+.jc-liste a { color: var(--accent-2); font-weight: 600; }
+.jc-liste a:hover { text-decoration: underline; }
+.jc-arti { --islem: var(--jc-yesil); }
+.jc-eksi { --islem: var(--jc-pembe); }
+.jc-liste strong { font-size: 16px; font-weight: 800; color: var(--islem); font-variant-numeric: tabular-nums; }
+.jc-liste strong span { font-size: 12px; font-weight: 600; }
+.jc-isaret {
+  width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%;
+  background: color-mix(in srgb, var(--islem) 11%, transparent); color: var(--islem);
+}
+.jc-sss h2 { margin-bottom: 10px; }
+.jc-sss details { border-bottom: 1px solid var(--line); }
+.jc-sss summary {
+  display: flex; justify-content: space-between; gap: 15px; align-items: center; cursor: pointer; list-style: none;
+  padding: 17px 0; font-weight: 700;
+}
+.jc-sss summary::-webkit-details-marker { display: none; }
+.jc-sss summary::after { content: "+"; color: var(--accent-2); font-size: 22px; line-height: 1; }
+.jc-sss details[open] summary::after { content: "−"; }
+.jc-sss p { color: var(--text-2); max-width: 78ch; padding-bottom: 18px; }
+@media (max-width: 880px) {
+  .jc-paketler { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; }
+  .jc-kapak { right: 0; }
+  .jc-kod label { width: 100%; }
+  .jc-kod { flex: 1 1 330px; }
+  .jc-ek { align-items: flex-end; }
+}
+@media (max-width: 620px) {
+  .jeton-cuzdani { padding-top: 16px; gap: 24px; }
+  .jc-hero { padding: 22px 18px 18px; border-radius: 18px; }
+  .jc-ozet h1 { font-size: clamp(21px, 5.8vw, 30px); }
+  .jc-ozet p { font-size: 13px; max-width: 59%; }
+  .jc-ozet .jc-tutar { font-size: 34px; }
+  .jc-tutar span { font-size: 17px; }
+  .jc-kapak { width: 49%; top: 3%; height: 64%; right: -5%; }
+  .jc-eylem { margin-top: 18px; gap: 8px; }
+  .jc-eylem .btn { flex: 1; padding: 0 5px; font-size: 13px; gap: 5px; }
+  .jc-eylem .ikon { width: 16px; }
+  .jc-paket { padding: 14px 8px 12px; border-radius: 16px; }
+  .jc-yigin { width: 98px; }
+  .jc-paket strong { font-size: 23px; }
+  .jc-paket strong span, .jc-fiyat { font-size: 15px; }
+  .jc-bonus, .jc-birim { font-size: 11px; }
+  .jc-bonus { margin: 4px 0 13px; }
+  .jc-rozet { font-size: 10px; padding: 3px 8px; }
+  .jc-guven, .jc-bas a { font-size: 12px; }
+  .jc-kod input { max-width: none; font-size: 16px; }
+  .jc-ek a, .jc-bas nav { width: 100%; justify-content: center; }
+  .jc-bas nav a { flex: 1; justify-content: center; padding: 0 8px; min-height: 38px; }
+  .jc-liste { padding-inline: 12px; }
+  .jc-liste li { gap: 9px; font-size: 13px; }
+  .jc-liste strong span { display: block; text-align: right; }
+  .jc-isaret { width: 32px; height: 32px; }
+  .jc-isaret .ikon { width: 16px; }
+  .jc-sss { font-size: 14px; }
+}

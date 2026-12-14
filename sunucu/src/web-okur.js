@@ -92,13 +92,6 @@ export function toplu(c,s,liste,acik){
  const toplam=bs.reduce((a,b)=>a+b.fiyat,0),fiyat=Math.ceil(toplam*(100-oran)/100);
  return html`<section class="panel vt-row"><b>${bs.length} kilitli bölüm · %${oran} indirim</b><del>${toplam} ◆</del><button class="btn btn-ana" data-vt="seri-ac" data-seri="${s.id}" data-bolumler="${bs.map(b=>b.id).join(',')}" data-fiyat="${fiyat}" data-onay="${bs.length} bölüm için ${fiyat} jeton harcansın mı?">${fiyat} ◆ ile tümünü aç</button></section>`;
 }
-export async function cuzdanim(c){
- const id=c.kullanici?.id;
- if(!id)return '';
- const ilk=c.env.MOBIL_ILK_BONUS==='1'&&!await c.env.DB.prepare("SELECT 1 FROM cuzdan WHERE kullanici_id=? AND neden='satin_alma' LIMIT 1").bind(id).first();
- return html`<div class="panel vt"><div class="vt-row"><a class="vurgu" href="/premium">Vertales Premium →</a>${ilk?html`<b>İlk jeton alışverişinde %20 ek jeton · tüm platformlarda bir kez</b>`:''}</div>
- ${c.env.MOBIL_PROMO==='1'?html`<form class="vt-row" data-api="promo"><input aria-label="Kampanya kodu" name="kod" placeholder="Kampanya kodu" required minlength="6" maxlength="40"><button class="btn btn-ikinci">Kodu kullan</button></form>`:''}</div>`;
-}
 const yol=b=>'/seri/'+b.slug+'/'+b.no;
 export async function okur(c){
  const id=c.kullanici?.id;
