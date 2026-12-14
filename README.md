@@ -24,6 +24,12 @@ npm test
 
 Gizli değerler (`GOOGLE_CLIENT_SECRET`, Discord bot jetonu, Apple anahtarları vb.) depoda yoktur; `wrangler secret put` veya yerelde `.dev.vars` ile verilir.
 
+### Vertales Studio
+
+`/studio` sayfasında ziyaretçiler örnekleri karşılaştırabilir, bir proje planlayabilir ve taslağı metin dosyası olarak indirebilir. Teklif isteği, üye giriş yaptıktan ve uyarlama hakkını onayladıktan sonra kaydedilir. Üye `/studio/taleplerim` üzerinden yanıtı görebilir veya talebini silebilir. Yönetici `/yonetim/studio` üzerinden talebi inceler ve yazılı teklif verir. Bu işlemler ödeme, otomatik üretim veya yayın başlatmaz.
+
+Worker güncellenmeden önce hedef D1 veritabanına `sunucu/migrations/0016_studio.sql` uygulanmalıdır. Studio testlerini `sunucu` dizininde `node --test tests/studio.test.mjs` ile çalıştırabilirsin.
+
 ## Mobil
 
 ```sh

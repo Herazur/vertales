@@ -12,7 +12,8 @@ export function menuOgeleri(c) {
     { yol: "/takvim", ad: "Takvim", ikon: "takvim", anahtar: "takvim" },
     { yol: "/kesfet", ad: "Keşfet", ikon: "pusula", anahtar: "kesfet" },
     { yol: FANTASTIK_WEBTOON_YOLU, ad: "Fantastik", ikon: "kitap", anahtar: "fantastik", ustte: true },
-    { yol: "/kitaplik", ad: "Kitaplık", ikon: "kitap", anahtar: "kitaplik" }
+    { yol: "/kitaplik", ad: "Kitaplık", ikon: "kitap", anahtar: "kitaplik" },
+    { yol: "/studio", ad: "Studio", ikon: "duzenle", anahtar: "studio" }
   ].filter(Boolean);
 }
 
@@ -40,6 +41,7 @@ function ustBar(c) {
               <div class="acilir-bas"><b>${k.ad}</b><span>${k.eposta}</span></div>
               <a href="/kitaplik">${ik("kitap")}Kitaplığım</a>
               ${c.ozellik.jeton ? html`<a href="/jeton">${ik("elmas")}Jetonlarım</a>` : ""}
+              <a href="/studio/taleplerim">${ik("duzenle")}Studio taleplerim</a>
               <a href="/okur">${ik("oku")}Okur Merkezi</a><a href="/hesap">${ik("kullanici")}Hesabım</a>
               ${yonetebilir ? html`<a href="/yonetim">${ik("ayar")}Yönetim paneli</a>` : ""}
               <hr><form method="post" action="/cikis"><button type="submit">${ik("cikis")}Çıkış yap</button></form>
@@ -62,6 +64,7 @@ function altBilgi(c) {
         ${c.ozellik.dikeyDizi ? html`<li><a href="/diziler">Dikey diziler</a></li>` : ""}
       </ul></div>
       <div><h4>${ad}</h4><ul>
+        <li><a href="/studio">Vertales Studio</a></li>
         <li><a href="/sayfa/hakkimizda">Hakkımızda</a></li>
         <li><a href="${c.ozellik.yaratici ? "/yaratici-ol" : "/sayfa/yaraticilar"}">Yaratıcılar için</a></li>
         <li><button type="button" data-kur>Uygulamayı yükle</button></li>

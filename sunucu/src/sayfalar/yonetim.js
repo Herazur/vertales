@@ -56,7 +56,7 @@ export function yonetimSayfasi(c, { baslik, govde, geri = "" }) {
         ${geri ? html`<a class="geri-link" href="${geri}">${ik("geri")}Geri</a>` : ""}
         <h1>${baslik}</h1>
       </div>
-      ${geri ? "" : html`<div class="sekmeler">${sekme("/yonetim", "Seriler")}${y.rol === "yonetici" ? [sekme("/yonetim/duyurular", "Duyurular"), sekme("/yonetim/gelir", "Gelir ve erişim"), sekme("/yonetim/okur", "Okur ve mobil"), sekme("/yonetim/yorumlar", "Yorumlar"), sekme("/yonetim/kullanicilar", "Kullanıcılar"), c.ozellik.yaratici ? sekme("/yonetim/basvurular", "Başvurular") : ""] : ""}</div>`}
+      ${geri ? "" : html`<div class="sekmeler">${sekme("/yonetim", "Seriler")}${y.rol === "yonetici" ? [sekme("/yonetim/studio", "Studio"), sekme("/yonetim/duyurular", "Duyurular"), sekme("/yonetim/gelir", "Gelir ve erişim"), sekme("/yonetim/okur", "Okur ve mobil"), sekme("/yonetim/yorumlar", "Yorumlar"), sekme("/yonetim/kullanicilar", "Kullanıcılar"), c.ozellik.yaratici ? sekme("/yonetim/basvurular", "Başvurular") : ""] : ""}</div>`}
       ${govde}
     </div>
     <script src="/js/yonetim.js" defer></script>`
