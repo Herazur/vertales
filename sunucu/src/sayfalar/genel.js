@@ -957,44 +957,7 @@ export async function apiOkundu(c) {
   return json(c, { tamam: true });
 }
 
-// ---------- Kitaplık, jeton, diziler ----------
-export async function kitaplik(c) {
-  c.aktif = "kitaplik";
-  if (!c.kullanici) return yonlendir(c, "/giris?devam=/kitaplik");
-  const sekme = ["devam", "abone", "acilan"].includes(c.sorgu.get("sekme")) ? c.sorgu.get("sekme") : "devam";
-  const liste = await V.seriler(c.env, c.ozellik);
-  const harita = new Map(liste.map(s => [s.id, s]));
-  let icerik;
-  if (sekme === "abone") {
-    const l = (await V.aboneOlunanlar(c.env, c.kullanici.id)).map(id => harita.get(id)).filter(Boolean);
-    icerik = l.length ? html`<div class="izgara">${l.map(s => kart(c, s))}</div>`
-      : bosDurum("zil", "Henüz abonelik yok", "Sevdiğin serilere abone ol, burada toplansın.", html`<a class="btn btn-ana" href="/kesfet">Seri keşfet</a>`);
-  } else if (sekme === "acilan") {
-    const { results } = await c.env.DB.prepare(
-      `SELECT b.*, k.olusturma AS acilis FROM kilitler k JOIN bolumler b ON b.id = k.bolum_id WHERE k.kullanici_id = ? ORDER BY k.olusturma DESC LIMIT 100`
-    ).bind(c.kullanici.id).all();
-    const satirlar = results.filter(b => harita.has(b.seri_id));
-    icerik = satirlar.length ? html`<div class="bolum-liste">${satirlar.map(b => {
-        const s = harita.get(b.seri_id);
-        return html`<a class="bolum-satir" href="${bolumUrl(s, b)}"><div class="kucuk"><img src="${bolumKucukUrl(c, s, b)}" alt="" loading="lazy"></div>
-          <div class="satir-metin"><div class="b-no">${s.ad}</div><div class="b-ad">Bölüm ${b.no}</div><div class="b-alt"><span>${tarihKisa(b.acilis)} tarihinde açıldı</span></div></div><div></div></a>`;
-      })}</div>`
-      : bosDurum("kilit", "Kilidini açtığın bölüm yok", "Jeton veya biletle açtığın bölümler burada listelenir.");
-  } else {
-    const devamlar = await devamListesi(c, liste);
-    icerik = devamlar.length ? html`<div class="devam-izgara">${devamlar.map(d => devamKart(c, d))}</div>`
-      : bosDurum("kitap", "Okumaya başla", "Okuduğun seriler burada, kaldığın yerle birlikte durur.", html`<a class="btn btn-ana" href="/">Ana sayfaya dön</a>`);
-  }
-  const sk = (id, ad) => html`<a href="/kitaplik?sekme=${id}" class="${sekme === id ? "aktif" : ""}">${ad}</a>`;
-  return sayfa(c, {
-    baslik: "Kitaplık", robots: "noindex",
-    govde: html`<div class="kap"><div class="sayfa-bas"><h1>Kitaplık</h1><p><a href="/oduller" class="vurgu okur-bag">${ik("hediye")}Okuma serim, ödüller ve bildirimler</a></p></div>
-      <div class="sekmeler">${sk("devam", "Devam ettiklerim")}${sk("abone", "Aboneliklerim")}${c.ozellik.jeton || c.ozellik.bekle ? sk("acilan", "Kilidi açılanlar") : ""}</div>
-      <div class="vt-row"><a class="vurgu" href="/offline">İndirilenler</a>${c.kullanici?html`<a class="vurgu" href="/okur">Okur Merkezi →</a><button data-vt="gecmis" data-onay="Tüm cihazlardaki okuma ilerlemen silinsin mi? Açtığın bölümler ve kazanımların korunur.">Geçmişi temizle</button>`:''}</div><div class="sekme-icerik">${icerik}</div></div>`
-  });
-}
-
-
+// ---------- Jeton, diziler ----------
 export async function jetonSayfasi(c) {
   if (!c.ozellik.jeton) return hataSayfasi(c, 404);
   const bakiye = c.kullanici ? c.bakiye ?? await V.bakiye(c.env, c.kullanici.id) : 0;

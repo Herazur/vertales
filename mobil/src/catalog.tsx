@@ -23,10 +23,8 @@ import {
   ChevronRight,
   CircleCheck,
   CalendarDays,
-  Trash2,
   Coins,
   Download,
-  LibraryBig,
   LockKeyhole,
   Search,
   Share2,
@@ -38,13 +36,11 @@ import {
   act,
   mutation,
   downloadSeries,
-  clearHistory,
   deleteDownload,
   follow,
   getDownload,
   refresh,
   useReader,
-  saveMark,
 } from './store';
 import {
   recommend,
@@ -52,7 +48,6 @@ import {
   latest,
   normalize,
   resume,
-  type Book,
   type Chapter,
   type Series,
 } from './model';
@@ -277,12 +272,10 @@ function BookRow({
   s,
   b,
   press,
-  download = false,
 }: {
   s: Series;
   b: Chapter;
   press: () => void;
-  download?: boolean;
 }) {
   return (
     <View style={[u.row, { paddingVertical: 9, paddingHorizontal: 20, gap: 13 }]}>
@@ -298,11 +291,7 @@ function BookRow({
           {!!b.en_fazla && <Bar ratio={b.en_fazla} />}
         </View>
       </Pressable>
-      {download ? (
-        <DownloadButton b={b} />
-      ) : (
-        <IconBtn label="Bölümü oku" icon={ChevronRight} color={C.muted} press={press} />
-      )}
+      <IconBtn label="Bölümü oku" icon={ChevronRight} color={C.muted} press={press} />
     </View>
   );
 }
@@ -475,122 +464,6 @@ export function Explore({ nav }: { nav: Navigation }) {
       </View>
       {!items.length && (
         <Empty icon={Search} title="Seri bulunamadı" desc="Aramanı kısalt veya başka bir tür seç." />
-      )}
-    </ScrollView>
-  );
-}
-export function LibraryScreen({ nav }: { nav: Navigation }) {
-  const { data, downloads, follows, network, marks } = useReader();
-  const [tab, setTab] = useState(network === 'offline' || data.servis?.bakim ? 2 : 0);
-  const list = data.katalog;
-  const favs = data.hesap?.takip ?? follows;
-  const all = list.flatMap((s) => s.bolumler.map((b) => ({ s, b })));
-  const rows: Book[][] = [
-    history(list).map((s) => ({ s, b: resume(s) })),
-    list.filter((s) => favs.includes(s.id)).map((s) => ({ s, b: resume(s) })),
-    all.filter((x) => downloads.includes(x.b.id)),
-    all.filter((x) => x.b.acildi),
-  ];
-  return (
-    <ScrollView refreshControl={<Pull />} contentContainerStyle={{ paddingBottom: 30 }}>
-      <Head
-        title="Kitaplığım"
-        right={
-          tab === 0 && rows[0].length ? (
-            <IconBtn
-              label="Geçmişi temizle"
-              icon={Trash2}
-              press={() =>
-                Alert.alert(
-                  'Geçmişi temizle',
-                  'Kayıtlı okuma konumların silinecek. Bölüm açma hakların ve ödüllerin korunacak.',
-                  [
-                    { text: 'Vazgeç' },
-                    { text: 'Temizle', style: 'destructive', onPress: () => act(() => clearHistory()) },
-                  ],
-                )
-              }
-            />
-          ) : undefined
-        }
-      />
-      {marks.length > 0 && (
-        <>
-          <Section title="Favori sahnelerim" />
-          <ScrollView horizontal contentContainerStyle={{ paddingBottom: 16 }}>
-            {marks.map((m) => {
-              const book = all.find((x) => x.b.id === m.chapter && x.s.id === m.series);
-              if (!book) return null;
-              return (
-                <View key={m.chapter + '-' + m.position} style={[u.block, { width: 238, marginRight: 0 }]}>
-                  <T bold numberOfLines={1}>
-                    {book.s.ad}
-                  </T>
-                  <Button
-                    label={'Bölüm ' + book.b.no + ' · %' + Math.round(m.position*100)}
-                    press={() =>
-                      book.b.izin.acik
-                        ? router.push({
-                            pathname: '/reader',
-                            params: { s: m.series, b: m.chapter, at: m.position },
-                          })
-                        : nav.read(book.s, book.b)
-                    }
-                  />
-                  <Button secondary label="Kaldır" press={() => saveMark(m)} />
-                </View>
-              );
-            })}
-          </ScrollView>
-        </>
-      )}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 18, gap: 8 }}
-      >
-        {['Geçmiş', 'Takip', 'İndirilenler', 'Açılanlar'].map((t, i) => (
-          <Chip key={t} label={t} active={i === tab} press={() => setTab(i)} />
-        ))}
-      </ScrollView>
-      {!data.hesap && (
-        <Pressable style={[u.block, { marginBottom: 14 }]} onPress={() => nav.route('login')}>
-          <T size={13} color={C.accent} bold>
-            Kitaplığını eşitlemek için giriş yap →
-          </T>
-        </Pressable>
-      )}
-      {rows[tab].map(({ s, b }) => (
-        <BookRow
-          key={b.id}
-          s={s}
-          b={b}
-          download={tab === 2}
-          press={() => (tab === 1 ? nav.detail(s) : nav.read(s, b))}
-        />
-      ))}
-      {!rows[tab].length && (
-        <Empty
-          title={
-            [
-              'Henüz okumaya başlamadın',
-              'Takip ettiğin seri yok',
-              'İndirilen bölüm yok',
-              'Henüz bölüm açmadın',
-            ][tab]
-          }
-          icon={tab === 2 ? Download : LibraryBig}
-          desc={
-            [
-              'İlk bölümünü açtığında burada kaldığın yeri göreceksin.',
-              'Seri sayfasındaki yer imine dokunarak kitaplığına ekle.',
-              'Seri sayfasında bölümün yanındaki indirme simgesine dokun.',
-              'Jeton veya biletle açtığın bölümler burada görünür.',
-            ][tab]
-          }
-          cta="Serileri keşfet"
-          press={() => nav.route('explore')}
-        />
       )}
     </ScrollView>
   );

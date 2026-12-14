@@ -158,6 +158,32 @@ export async function seriIlerlemesi(env, kullaniciId, seriId) {
   return new Map(results.map(r => [r.bolum_id, r]));
 }
 
+// Tek tek her seriyi sorgulamak yerine okurun kitaplığındaki bölümleri topluca getir.
+// Geçmiş temizlense bile sahne işaretleri ve açılmış bölümler bağımsız kalır.
+export async function kitaplikVerisi(env, ozellik, id, simdi) {
+  const [liste, takip, bolumler, sahneler] = await Promise.all([
+    seriler(env, ozellik, simdi),
+    aboneOlunanlar(env, id),
+    env.DB.prepare(
+      `SELECT b.id, b.seri_id, b.no, b.ad, b.yayin, b.erisim, b.serbest, b.fiyat,
+              i.guncelleme, i.en_fazla, k.olusturma AS acilis
+       FROM bolumler b JOIN seriler s ON s.id = b.seri_id
+       LEFT JOIN ilerleme i ON i.bolum_id = b.id AND i.kullanici_id = ?1
+       LEFT JOIN kilitler k ON k.bolum_id = b.id AND k.kullanici_id = ?1
+       WHERE b.seri_id IN (
+         SELECT seri_id FROM ilerleme WHERE kullanici_id = ?1
+         UNION SELECT seri_id FROM abonelikler WHERE kullanici_id = ?1
+         UNION SELECT seri_id FROM bolumler WHERE id IN (SELECT bolum_id FROM kilitler WHERE kullanici_id = ?1)
+         UNION SELECT seri_id FROM bolumler WHERE id IN (SELECT bolum FROM sahneler WHERE okur = ?1)
+       ) AND s.durum IN ('devam','tamamlandi') ${bicimKosulu(ozellik)}
+         AND b.durum = 'yayinda' AND b.yayin <= ?2 AND (s.bicim != 'webtoon' OR b.sayfa_sayisi > 0)
+       ORDER BY b.seri_id, b.no`
+    ).bind(id, simdi).all(),
+    env.DB.prepare("SELECT bolum, konum FROM sahneler WHERE okur = ? ORDER BY zaman DESC, bolum, konum").bind(id).all()
+  ]);
+  return { liste, takip, bolumler: bolumler.results, sahneler: sahneler.results };
+}
+
 // Her seri için en son okunan bölüm (kitaplık ve ana sayfadaki "devam et")
 export async function sonOkunanlar(env, kullaniciId, sinir = 24) {
   const { results } = await env.DB.prepare(

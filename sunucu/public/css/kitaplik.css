@@ -1,0 +1,70 @@
+.kitaplik .sayfa-bas, .kitap-kisayol, .kitap-kisayol a, .kitap-sonuc, .kitap-bilgi {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+}
+.kitaplik .sayfa-bas { justify-content: space-between; padding-bottom: 16px; }
+.kitap-kisayol { gap: 8px 20px; font-size: 13px; font-weight: 700; color: var(--text-2); }
+.kitap-kisayol a { gap: 6px; min-height: 36px; }
+.kitap-kisayol .ikon { width: 17px; height: 17px; color: var(--accent-2); }
+.kitap-kisayol a:hover, .kitap-hedef:hover strong { color: var(--accent-2); }
+.kitaplik .sekmeler { gap: 10px 28px; flex-wrap: wrap; }
+.kitaplik .sekmeler a { display: flex; align-items: center; gap: 8px; }
+.kitaplik .sekmeler span {
+  border-radius: 8px; background: var(--surface-2); padding: 2px 8px; font-size: 12px;
+}
+.kitaplik .sekmeler .aktif span { background: var(--accent-soft); }
+.kitap-ara {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center; gap: 10px; padding-block: 16px 24px;
+}
+.kitap-ara label { position: relative; }
+.kitap-ara .ikon { position: absolute; left: 14px; top: 13px; color: var(--muted); }
+.kitap-ara input, .kitap-ara select {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  width: 100%; min-width: 0; height: 46px; padding: 0 12px; font-size: 14px;
+}
+.kitap-ara input { padding-left: 44px; }
+.kitap-ara input::placeholder { color: var(--muted); }
+.kitap-ara .btn { height: 46px; }
+.kitap-sonuc { font-size: 14px; color: var(--muted); margin-bottom: 18px; }
+.kitap-raf { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(335px, 100%), 1fr)); }
+.kitap-kart {
+  display: grid; position: relative; grid-template-columns: 84px minmax(0, 1fr); gap: 15px;
+  border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); padding: 12px;
+}
+.kitap-kart:hover { border-color: var(--line-2); }
+.kitap-kapak { align-self: center; }
+.kitap-kapak img { width: 100%; aspect-ratio: 5/7; object-fit: cover; border-radius: 9px; }
+.kitap-hedef { display: flex; flex-direction: column; padding: 5px 4px 6px 0; color: var(--muted); font-size: 13px; }
+.kitap-hedef strong {
+  font-size: 16px; color: var(--text); line-height: 1.35; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.kitap-hedef:has(+ button) strong { padding-right: 27px; }
+.kitap-hedef > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 5px 0 12px; }
+.kitap-bilgi { margin-top: auto; justify-content: space-between; gap: 2px 8px; font-size: 12px; font-weight: 600; }
+.kitap-bilgi b { color: var(--accent-2); }
+.kitap-kart button {
+  position: absolute; top: 2px; right: 2px; display: grid; place-items: center;
+  width: 42px; height: 42px; border-radius: 12px; color: var(--muted);
+}
+.kitap-kart button .ikon { width: 17px; height: 17px; }
+.kitap-sil { margin-top: 24px; color: var(--muted); font-size: 13px; font-weight: 600; min-height: 44px; }
+.kitap-sil:hover, .kitap-kart button:hover { color: var(--hot); }
+@media (max-width: 760px) {
+  .kitap-ara { grid-template-columns: 1fr 1fr; gap: 8px; padding-block: 10px 16px; }
+  .kitap-ara label { grid-column: 1 / -1; grid-row: 1; margin-right: 84px; }
+  .kitap-ara .btn { grid-column: 2; grid-row: 1; justify-self: end; width: 76px; }
+  .kitap-ara input { font-size: 14px; padding-left: 34px; }
+  .kitap-ara .ikon { left: 9px; width: 17px; }
+  .kitap-ara select, .kitap-ara .btn { padding-inline: 7px; font-size: 12px; }
+  .kitaplik .sekmeler { gap: 0 14px; font-size: 13px; }
+  .kitaplik .sekmeler a { padding-block: 10px; }
+  .kitap-kisayol { gap: 4px 12px; font-size: 12px; }
+  .kitap-raf { gap: 10px; }
+}
+@media (max-width: 530px) {
+  .kitaplik .sekmeler { display: grid; grid-template-columns: 1fr 1fr; }
+  .kitaplik .sekmeler a { justify-content: space-between; }
+  .kitap-kart { grid-template-columns: 72px minmax(0, 1fr); gap: 12px; }
+  .kitap-hedef strong { font-size: 15px; }
+}

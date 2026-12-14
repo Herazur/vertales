@@ -1,4 +1,4 @@
-import { LibraryScreen } from '../../catalog';
+import { LibraryScreen } from '../../LibraryScreen';
 import { useNav } from '../../navigation';
 
 export default function LibraryScreenRoute() {

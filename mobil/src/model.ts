@@ -1,3 +1,5 @@
+import type { Scene } from './sync';
+
 export type Page = { anahtar: string; genislik: number; yukseklik: number };
 export type Progress = { konum: number; en_fazla: number; zaman: number };
 export type Chapter = {
@@ -141,4 +143,76 @@ export function recommend(list: Series[], follows: number[]) {
 }
 export function stamps(count: number, target: number) {
   return count && count % target === 0 ? target : count % target;
+}
+
+export type ReadingState = 'new' | 'reading' | 'done';
+export type ShelfOrder = 'default' | 'title' | 'published';
+export type ShelfItem = Book & {
+  state: ReadingState;
+  progress: number;
+  published: number;
+  lastRead?: number;
+  count?: number;
+  scene?: Scene;
+};
+export type Shelf = 'history' | 'following' | 'downloads' | 'unlocked' | 'scenes';
+
+export function libraryShelves(list: Series[], follows: number[], downloads: number[], marks: Scene[]) {
+  const shelves: Record<Shelf, ShelfItem[]> = {
+    history: [], following: [], downloads: [], unlocked: [], scenes: [],
+  };
+  const followed = new Set(follows);
+  const saved = new Set(downloads);
+  const marked = new Set(marks.map((m) => m.chapter));
+  const scenes = new Map<number, ShelfItem>();
+
+  for (const s of list) {
+    let last: Chapter | undefined;
+    let count = 0, progress = 0, published = 0;
+    for (const b of s.bolumler) {
+      if (b.guncelleme != null && (!last || b.guncelleme >= last.guncelleme!)) last = b;
+      const done = complete(b);
+      if (done) count++;
+      const ratio = done ? 1 : b.en_fazla ?? 0;
+      progress += ratio;
+      published = Math.max(published, b.yayin);
+      if (!saved.has(b.id) && !b.acildi && !marked.has(b.id)) continue;
+      const item: ShelfItem = {
+        s, b, published: b.yayin, progress: ratio,
+        state: done ? 'done' : b.guncelleme != null ? 'reading' : 'new',
+      };
+      if (saved.has(b.id)) shelves.downloads.push(item);
+      if (b.acildi) shelves.unlocked.push(item);
+      if (marked.has(b.id)) scenes.set(b.id, item);
+    }
+    if (!s.bolumler.length || (!last && !followed.has(s.id))) continue;
+    // A finished chapter may still have unread chapters before it.
+    const target = last && !complete(last) ? last :
+      s.bolumler.find((b) => b.no > (last?.no ?? 0) && !complete(b)) ??
+      s.bolumler.find((b) => !complete(b)) ?? last ?? s.bolumler[0];
+    const item: ShelfItem = {
+      s, b: target, count, published, lastRead: last?.guncelleme,
+      progress: progress / s.bolumler.length,
+      state: count === s.bolumler.length ? 'done' : last ? 'reading' : 'new',
+    };
+    if (last) shelves.history.push(item);
+    if (followed.has(s.id)) shelves.following.push(item);
+  }
+  shelves.history.sort((a, b) => b.lastRead! - a.lastRead!);
+  for (const scene of marks) {
+    const item = scenes.get(scene.chapter);
+    if (item && item.s.id === scene.series) shelves.scenes.push({ ...item, scene });
+  }
+  return shelves;
+}
+
+export function filterShelf(items: ShelfItem[], text: string, state: ReadingState | 'all', order: ShelfOrder) {
+  const q = normalize(text);
+  const rows = items.filter(({ s, b, state: current }) =>
+    (state === 'all' || current === state) &&
+    (!q || normalize([s.ad, s.yazar, ...s.turler, b.ad, b.no].join(' ')).includes(q)),
+  );
+  if (order === 'title') rows.sort((a, b) => a.s.ad.localeCompare(b.s.ad, 'tr') || a.b.no - b.b.no);
+  if (order === 'published') rows.sort((a, b) => b.published - a.published);
+  return rows;
 }
