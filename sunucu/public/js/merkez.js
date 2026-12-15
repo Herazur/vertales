@@ -53,15 +53,6 @@ document.addEventListener('submit',e=>{
  if(k==='hedef')v.hedef=Number(v.hedef);
  act(f.querySelector('button'),k,v);
 });
-$('[data-resim]')?.addEventListener('change',async e=>{
- const f=e.target.files[0];if(!f)return;
- try{
-  if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size>5000000)throw Error();
-  const a=await createImageBitmap(f),d=Math.min(a.width,a.height),c=document.createElement('canvas');c.width=c.height=96;
-  c.getContext('2d').drawImage(a,(a.width-d)/2,(a.height-d)/2,d,d,0,0,96,96);a.close();
-  act(e.target,'avatar',{avatar:c.toDataURL('image/jpeg',.82)});
- }catch{msg('5 MB altında bir JPG, PNG veya WebP seç.')}
-});
 document.addEventListener('click',async e=>{
  const reply=e.target.closest('[data-yanit],[data-yanit-iptal]');
  if(reply){

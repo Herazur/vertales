@@ -1,3 +1,4 @@
+import { stilKaydet, stilEditoru } from './profil-stili.js';
 import {deneme} from './deneme.js';
 import {okurRolleriAcik} from './discord-okur.js';
 import {ilerle,ortak,temizle,oturumlar,gecmisPanel} from './ortak.js';
@@ -16,10 +17,6 @@ const all=async(db,sql,...args)=>(await db.prepare(sql).bind(...args).all()).res
 const uygun="s.durum IN ('devam','tamamlandi') AND s.bicim='webtoon'";
 const gorunur=`${uygun} AND b.durum='yayinda' AND b.yayin<=?2 AND b.sayfa_sayisi>0`;
 const mesajlar=`SELECT b.id,b.no,b.yayin,s.ad,s.slug,g.zaman FROM abonelikler a JOIN seriler s ON s.id=a.seri_id JOIN bolumler b ON b.seri_id=s.id LEFT JOIN okur_goruldu g ON g.bolum=b.id AND g.okur=a.kullanici_id WHERE a.kullanici_id=?1 AND ${gorunur} AND b.yayin>=a.olusturma`;
-const simgeler=['🌙','🌊','🦊','🌿','🐈','🪐'];
-export function avatar(s,ad){
- return s?.startsWith('data:image/jpeg;base64,')?html`<img class="vt-pic" src="${s}" alt="">`:simgeler.includes(s)?s:ad.charAt(0).toLocaleUpperCase('tr');
-}
 export async function okurApi(c,{islem}){
  const id=c.kullanici?.id;
  if(!id||!ayniKaynak(c)||!c.istek.headers.get('content-type')?.startsWith('application/json'))return json(c,{hata:'Oturumunu kontrol et.'},403);
@@ -76,10 +73,9 @@ export async function okurIslem(c,id,islem,v){
  case 'hedef':
   if(!Number.isInteger(v.hedef)||v.hedef<1||v.hedef>50)return hata();
   await run('INSERT INTO okur_ayar(okur,hedef) VALUES(?,?) ON CONFLICT(okur) DO UPDATE SET hedef=excluded.hedef',id,v.hedef);break;
- case 'avatar':{
-  const s=v.avatar;
-  if(typeof s!=='string'||s.length>28000||!(s===''||simgeler.includes(s)||/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(s)))return hata();
-  await run('INSERT INTO okur_ayar(okur,avatar) VALUES(?,?) ON CONFLICT(okur) DO UPDATE SET avatar=excluded.avatar',id,s);break;}
+ case 'avatar':
+  if(!await stilKaydet(run,id,v))return hata();
+  break;
  default:return hata();
  }
  return json(c,{tamam:true});
@@ -149,9 +145,7 @@ export async function okur(c){
    </div>
    ${gecmis}
    <section class="panel vt" id="profil">
-   <div class="vt-row"><span class="avatar">${avatar(c.avatar,c.kullanici.ad)}</span><h2>${c.kullanici.ad}</h2>
-   ${prem?html`<a class="vt-tag" href="/premium">★ Premium</a>`:''}</div><p>Avatarı yalnızca sen görürsün. Herkese açık listende yalnızca rumuzun ve seçtiğin seriler yer alır.</p>
- <div class="vt-row">${[...simgeler,''].map(s=>html`<button class="vt-tag" data-vt="avatar" data-avatar="${s}">${s||'Sıfırla'}</button>`)}<label class="vt-tag om-yukle">${ik("yukle")}Fotoğraf yükle <input class="sr" type="file" accept="image/jpeg,image/png,image/webp" data-resim></label></div>
+   ${stilEditoru(c,prem)}
  <form data-api="profil"><label>Rumuz <input name="rumuz" maxlength="20" required placeholder="okur_01" value="${p?.rumuz||''}"></label>
  <div class="vt-row">${seri.map(s=>html`<label><input type="checkbox" name="liste" value="${s.id}" ${sen.includes(s.id)?'checked':''}> ${s.ad}</label>`)}</div>
  <button class="btn btn-ana">Listeyi okurlarla paylaş</button> ${p?html`<button type="button" class="btn" data-vt="gizle">Paylaşımı kaldır</button>`:''}</form>

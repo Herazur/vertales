@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="384" viewBox="0 0 128 128">
+<defs>
+ <linearGradient id="metal" x1="0" x2=".4" y1="0" y2="1">
+  <stop stop-color="#ffe0a3"/><stop offset=".23" stop-color="#e38a46"/><stop offset=".43" stop-color="#9d4242"/>
+  <stop offset=".69" stop-color="#e38a46"/><stop offset=".89" stop-color="#ffe0a3"/><stop offset="1" stop-color="#e38a46"/>
+ </linearGradient>
+</defs>
+<g fill="none">
+ <circle cx="64" cy="64" r="51" stroke="#160e23" stroke-width="8"/>
+ <circle cx="64" cy="64" r="51" stroke="url(#metal)" stroke-width="6.5"/>
+ <circle cx="64" cy="64" r="50" stroke="#9d4242" stroke-width="1.6"/>
+ <circle cx="64" cy="64" r="48" stroke="#ffe0a3"/>
+ <circle cx="64" cy="64" r="55" stroke="#e38a46" stroke-width="1.8" stroke-dasharray="25 2 2 6"/>
+</g>
+<g stroke="#23142b" stroke-linejoin="round" stroke-width="1.25" fill="url(#metal)">
+ <g>
+ <path d="M37 17Q26 4 10 12Q16 25 31 23Q20 23 16 36Q32 35 37 17Z"/>
+ <path fill="#f17946" d="M21 97Q4 90 3 65Q19 77 21 97Z"/>
+ <path d="M44 112Q30 115 13 97Q32 96 44 112Z"/>
+ <path fill="#bd5252" d="M49 112Q40 103 26 114Q42 122 49 112Z"/></g>
+ <g transform="translate(128 0) scale(-1 1)">
+ <path d="M37 17Q26 4 10 12Q16 25 31 23Q20 23 16 36Q32 35 37 17Z"/>
+ <path fill="#f17946" d="M21 97Q4 90 3 65Q19 77 21 97Z"/>
+ <path d="M44 112Q30 115 13 97Q32 96 44 112Z"/>
+ <path fill="#bd5252" d="M49 112Q40 103 26 114Q42 122 49 112Z"/></g>
+
+ <path d="M50 116Q64 99 78 116Q64 129 50 116Z"/><circle cx="64" cy="115" r="5" fill="#4c979d"/><circle cx="65" cy="113" r="2" fill="#fff"/>
+</g>
+</svg>

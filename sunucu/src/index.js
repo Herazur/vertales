@@ -170,7 +170,7 @@ async function baglamOlustur(istek, env, ctx) {
   if(c.kullanici && istek.method==='GET' && (!mobil||url.pathname.endsWith('/durum'))){
     const id=c.kullanici.id;
     ctx.waitUntil(env.DB.prepare("INSERT OR IGNORE INTO web_ziyaret VALUES(?,?,?)").bind(trGunAnahtari(Date.now()),id,mobil?'mobil':'web').run().catch(()=>{}));
-    if(!mobil)c.avatar=(await env.DB.prepare("SELECT avatar FROM okur_ayar WHERE okur=?").bind(id).first())?.avatar;
+    if(!mobil)c.avatar=(await env.DB.prepare("SELECT avatar, json_extract(veri, '$.karakter') karakter, json_extract(veri, '$.cerceve') cerceve FROM okur_ayar WHERE okur=?").bind(id).first());
   }
   if (mobil) return c;
   if (c.kullanici && c.ozellik.jeton && istek.method === "GET") {

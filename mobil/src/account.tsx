@@ -1,7 +1,6 @@
 import { translate } from './language';
 import { options, change, usePrefs } from './preferences';
-import { Image } from 'expo-image';
-import { avatarFile } from './avatar';
+import { AccountPortrait } from './profile-style';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
@@ -267,8 +266,7 @@ function Rewards() {
 export function Profile({ nav }: Props) {
   const { data, follows, network,cloud,detailPending } = useReader(),
     a = data.hesap;
-  const auth = currentSession(),
-    avatar = auth ? avatarFile(auth) : null;
+  const auth = currentSession();
   const stats = [
     [a?.bolum ?? finished(data.katalog), 'Bölüm'],
     [a?.takip.length ?? follows.length, 'Takip'],
@@ -295,17 +293,11 @@ export function Profile({ nav }: Props) {
         <Button label="Okuma günlüğü ve bildirimler" secondary press={() => router.push('/journey')} />
       </View>
       <View style={[u.row, { marginHorizontal: 20, gap: 14 }]}>
-        <View style={[u.center, { width: 54, height: 54, borderRadius: 28, backgroundColor: '#34254F' }]}>
-          {cloud?.avatar?(cloud.avatar.startsWith('data:')?<Image source={cloud.avatar} style={{width:54,height:54,borderRadius:27}}/>:<T size={26}>{cloud.avatar}</T>):avatar?.exists ? (
-            <Image
-              source={avatar.uri}
-              cachePolicy="none"
-              style={{ width: 54, height: 54, borderRadius: 27 }}
-            />
-          ) : (
+        {auth && a ? <AccountPortrait owner={auth} name={a.ad} cloud={cloud} /> : (
+          <View style={[u.center, { width: 54, height: 54, borderRadius: 28, backgroundColor: '#34254F' }]}>
             <UserRound size={27} color={C.accent} />
-          )}
-        </View>
+          </View>
+        )}
         <View style={{ flex: 1, gap: 3 }}>
           <T heavy size={18} numberOfLines={1}>
             {a?.ad ?? 'Misafir okur'}

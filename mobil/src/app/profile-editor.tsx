@@ -2,26 +2,21 @@ import { translate } from '../language';
 import { options } from '../preferences';
 import React, { useState, useEffect } from 'react';
 import { ScrollView, View, TextInput, Alert, Switch } from 'react-native';
-import { Image } from 'expo-image';
 import { Redirect } from 'expo-router';
-import * as Picker from 'expo-image-picker';
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import { File } from 'expo-file-system';
+import { ProfileStyle } from '../profile-style';
 import { Button, Section, T, C, Chip, Head, styles as u } from '../ui';
 import { useNav } from '../navigation';
 import { useReader, act, currentSession, mutation, showError } from '../store';
 import { request } from '../api';
-import { avatarFile, clearAvatar } from '../avatar';
 type Public = { rumuz: string; liste: number[] };
 export default function ProfileEditor() {
   const nav = useNav(),
-    { data, busy,cloud } = useReader(),
+    { data, busy } = useReader(),
     owner = currentSession(),
     p = data.hesap?.profil;
   const [rumuz, name] = useState(p?.rumuz ?? '');
   const [list, select] = useState<number[]>(p?.liste ?? []);
   const [share, publish] = useState(!!p?.liste.length);
-  const [rev, update] = useState(0);
   const [all, set] = useState<Public[]>([]);
   useEffect(() => {
     if (!owner || !data.ozellik?.sosyal) return;
@@ -36,55 +31,10 @@ export default function ProfileEditor() {
     };
   }, [owner, data]);
   if (!owner || !data.hesap) return <Redirect href="/login" />;
-  const file = avatarFile(owner);
-  const photo = () =>
-    act(async () => {
-      const result = await Picker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.8,
-      });
-      if (result.canceled) return;
-      const img = await ImageManipulator.manipulate(result.assets[0].uri)
-        .resize({ width: 96, height:96 })
-        .renderAsync();
-      const temp = new File((await img.saveAsync({ format: SaveFormat.JPEG, compress: 0.85 })).uri);
-      if (currentSession() === owner) {
-        const avatar='data:image/jpeg;base64,'+await temp.base64();
-        if(currentSession()!==owner){temp.delete();return}
-        await mutation('avatar',{avatar});
-        if(currentSession()===owner)clearAvatar(owner);
-        temp.delete();
-        update((v) => v + 1);
-      } else temp.delete();
-    });
   return (
     <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 40 }}>
       <Head title="Okur profilim" back={nav.back} />
-      <View style={u.block}>
-        {(cloud?.avatar?.startsWith("data:")||file.exists) && (
-          <Image
-            key={rev}
-            cachePolicy="none"
-            source={cloud?.avatar||file.uri}
-            style={{ width: 80, height: 80, borderRadius: 40 }}
-          />
-        )}
-        <T color={C.muted}>Fotoğrafın sadece sana görünür ve hesabındaki cihazlarla eşitlenir.</T>
-        <Button label="Fotoğraf seç" press={photo} disabled={busy} />
-        {(file.exists||!!cloud?.avatar) && (
-          <Button
-            secondary
-            label="Fotoğrafı kaldır"
-            press={() => {
-              void act(()=>mutation('avatar',{avatar:''}));
-              clearAvatar(owner);
-              update((v) => v + 1);
-            }}
-          />
-        )}
-      </View>
+      <ProfileStyle owner={owner} name={data.hesap.ad} key={owner.scope} />
       {data.ozellik?.sosyal && (
         <>
           <View style={u.block}>

@@ -459,7 +459,7 @@ async function syncDetails(auth:Session,version:number){
  const isaret=sent.queue.slice(0,24);
  if(sent.seen)await request('gor',auth,{bolum:0,once:sent.seen});
  if(version!==generation)return;
- const r=await request<Remote>('esitle',auth,{isaret,sure:{cihaz:sent.device,gunler},tercih:sent.prefs,donem:sent.goals});
+ const r=await request<Remote>('esitle',auth,{stiller:true,isaret,sure:{cihaz:sent.device,gunler},tercih:sent.prefs,donem:sent.goals});
  if(version!==generation||session!==auth)return;
  const o=state.out,queue=o.queue.filter(x=>!isaret.includes(x));
  const out={...o,queue,goals:o.goals===sent.goals?undefined:o.goals,prefs:o.prefs===sent.prefs?undefined:o.prefs,seen:o.seen===sent.seen?undefined:o.seen};
