@@ -588,7 +588,7 @@ async function bolumDuzenleIc(c, { id }, hata = "", girdi = null) {
       ${sayfalar.length ? html`<p class="kucuk-not">Yeni dilim yüklemek mevcut ${sayfalar.length} dilimin yerini alır.</p>
         <form class="form kart-izin" method="post" action="/yonetim/bolum/${b.id}/kartlar">
           <h3>Paylaşılabilir sahne kartları</h3>
-          <p class="kucuk-not">Yalnızca paylaşım izni aldığın görselleri seç. Okurlar bu görselleri bölüm herkese ücretsiz açıldığında Vertales kartı olarak paylaşabilir. Seçimi kaldırıp kaydederek izni geri alabilirsin.</p>
+          <p class="kucuk-not">İşaretli sayfalar bölüm herkese ücretsiz açıldığında tek tek paylaşılabilir. Orijinal serilerde tüm sayfalar başlangıçta seçilidir. Paylaşımı kapatmak için işareti kaldırıp kaydet. Diğer serilerde yalnızca paylaşım izni aldığın sayfaları işaretle.</p>
           <div class="dilim-seridi">${sayfalar.map(p => html`<label>
             <img src="${bolumDilimUrl(p.anahtar)}" alt="" loading="lazy">
             <span><input type="checkbox" name="gorsel" value="${p.anahtar}"${p.kart ? ham(" checked") : ""}> Dilim ${p.sira}</span>
@@ -609,9 +609,9 @@ export const kartlariKaydet = korumali(async (c, { id }) => {
   const db = c.env.DB;
   await db.batch([
     db.prepare("DELETE FROM sahne_kartlari WHERE bolum_id = ?").bind(b.id),
-    db.prepare(`INSERT INTO sahne_kartlari (bolum_id, sira, anahtar)
-      SELECT bolum_id, sira, anahtar FROM bolum_sayfalari
-      WHERE bolum_id = ? AND anahtar IN (SELECT value FROM json_each(?))`).bind(b.id, JSON.stringify(secim))
+    db.prepare(`INSERT INTO sahne_kartlari (bolum_id, sira, anahtar, paylas)
+      SELECT bolum_id, sira, anahtar, anahtar IN (SELECT value FROM json_each(?2))
+      FROM bolum_sayfalari WHERE bolum_id = ?1 AND (anahtar IN (SELECT value FROM json_each(?2))) != ?3`).bind(b.id, JSON.stringify(secim), Number(s.orijinal))
   ]);
   bildir(c, "Sahne kartı izinleri kaydedildi.");
   return yonlendir(c, `/yonetim/bolum/${b.id}`);

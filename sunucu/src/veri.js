@@ -94,12 +94,12 @@ const kartTablolari = `FROM bolum_sayfalari p
 
 export const bolumSayfalari = async (env, bolumId, { yonetim = false } = {}) =>
   (await env.DB.prepare(`SELECT p.sira, p.anahtar, p.genislik, p.yukseklik,
-    CASE WHEN k.sira IS NOT NULL AND (?3 OR (${kartKosulu})) THEN 1 ELSE 0 END AS kart
+    CASE WHEN COALESCE(k.paylas, s.orijinal) = 1 AND (?3 OR (${kartKosulu})) THEN 1 ELSE 0 END AS kart
     ${kartTablolari} WHERE p.bolum_id = ?1 ORDER BY p.sira`).bind(bolumId, Date.now(), Number(yonetim)).all()).results;
 
 export const sahneKartlari = async (env, bolumId) =>
   (await env.DB.prepare(`SELECT s.ad, s.yazar, s.slug, b.no, p.sira, p.anahtar
-    ${kartTablolari} WHERE p.bolum_id = ?1 AND k.sira IS NOT NULL AND ${kartKosulu}
+    ${kartTablolari} WHERE p.bolum_id = ?1 AND COALESCE(k.paylas, s.orijinal) = 1 AND ${kartKosulu}
     ORDER BY p.sira`).bind(bolumId, Date.now()).all()).results;
 
 // Rehberde yalnızca halen ücretsiz olan açılış paneli gösterilir.

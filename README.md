@@ -38,9 +38,9 @@ Ayrıntılar: [mobil/README.md](mobil/README.md).
 
 ## Paylaşılabilir sahne kartları
 
-Önce D1 için `0016_sahne_kartlari.sql` geçişini uygula, sonra Worker ve mobil uygulamayı güncelle. Mevcut ve yeni görseller için paylaşım başlangıçta kapalıdır.
+Worker güncellemesinden önce D1 geçişlerini `0020_kart_paylasimi.sql` dahil uygula.
 
-1. Yönetici veya seri sahibi olarak bölüm düzenleme ekranında **Dilimler → Paylaşılabilir sahne kartları** alanına git. Paylaşım izni aldığın görselleri seçip **Kart izinlerini kaydet** düğmesine bas. Bir görseli değiştirdiğinde yeni görsel için yeniden izin ver.
+1. Orijinal serilerde her ücretsiz sayfa varsayılan olarak paylaşılabilir. Paylaşımı kapatmak için **Dilimler → Paylaşılabilir sahne kartları** bölümünde sayfanın işaretini kaldırıp kaydet. Diğer serilerde paylaşım için açık izin gerekir. Yeni bir görsel yüklendiğinde seri varsayılanı uygulanır.
 2. Okur, web okuyucunun paylaş düğmesinden veya bölüm sonundan, mobilde yer iminin yanındaki paylaş simgesinden kartı açar. Yalnızca yayımlanmış, herkese ücretsiz webtoon bölümleri desteklenir. Erken erişim bittiğinde seçilen görseller kullanılabilir.
 3. İzinler kart ekranı açıldığında çevrimiçi kontrol edilir. Mobil uygulama aynı ekranı uygulama içi tarayıcıda açar. Kart, seri ve yazar adı, bölüm numarası ve bölüm bağlantısına ait QR koduyla cihazda üretilir. Okur 1080 × 1920 PNG dosyasını indirebilir veya desteklenen cihazlarda doğrudan paylaşabilir.
 

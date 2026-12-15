@@ -80,7 +80,7 @@
     ctx.fillText(yazar, 72, 1758, 660);
     ctx.fillStyle = "#fff";
     ctx.font = '800 36px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(new URL(url).host, 72, 1835, 660);
+    ctx.fillText("Bölümü oku · " + new URL(url).host, 72, 1835, 660);
     const birim = Math.floor(250 / qr.length), boy = birim * qr.length;
     ctx.fillRect(1008 - boy, 1800 - boy, boy, boy);
     ctx.fillStyle = "#100c1b";
@@ -124,7 +124,7 @@
       onizle.alt = veri.ad + " · Bölüm " + veri.no + " · Sahne " + (i + 1);
       onizle.src = png.href = URL.createObjectURL(blob);
       onizle.hidden = png.hidden = false;
-      durum.textContent = "Sahne " + (i + 1) + " / " + sayi + " · Paylaşıma açık görseller";
+      durum.textContent = "Sahne " + (i + 1) + " / " + sayi + " · Tek sayfalık kart";
       if (navigator.share && navigator.canShare && window.File) {
         dosya = new File([blob], png.download, { type: "image/png" });
         gonder.hidden = !navigator.canShare({ files: [dosya] });

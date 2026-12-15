@@ -21,7 +21,7 @@ async function kur(t) {
   return o;
 }
 
-test("Sahne kartı izni varsayılan olarak kapalıdır, yalnızca yetkili seçebilir ve kaldırabilir", async t => {
+test("Diğer serilerde sahne kartı izni varsayılan olarak kapalıdır, yalnızca yetkili seçebilir ve kaldırabilir", async t => {
   const o = await kur(t);
   assert.equal((await o.get(kart)).status, 404);
   const ilk = await (await o.get(bolum)).text();
@@ -85,4 +85,21 @@ test("İzin aynı sıraya yüklenen başka bir görsele taşınmaz", async t => 
   assert.equal((await o.get(kart)).status, 200);
   o.sqlite.exec("DELETE FROM bolum_sayfalari WHERE sira=2");
   assert.equal(o.sqlite.prepare("SELECT COUNT(*) AS n FROM sahne_kartlari").get().n, 0);
+});
+
+test("Orijinal seride misafir her ücretsiz sayfayı seçebilir, yönetici istisna tanımlayabilir", async t => {
+  const o = await kur(t);
+  o.sqlite.exec("UPDATE seriler SET orijinal=1");
+  const liste = async () => (await (await o.get(kart)).json()).sahneler.map(p => p.sira);
+  assert.deepEqual(await liste(), [1, 2]);
+  assert.deepEqual((await (await o.get("/api/mobil/v1/sayfalar?id=1")).json()).sayfalar.map(p => p.kart), [1, 1]);
+  assert.equal((await o.izin()).status, 303);
+  assert.deepEqual(await liste(), [2]);
+  assert.doesNotMatch(await (await o.get(bolum)).text(), /data-kart-sira="1"/);
+  await o.izin({});
+  assert.equal((await o.get(kart)).status, 404);
+  await o.izin();
+  assert.deepEqual(await liste(), [2]);
+  o.sqlite.exec("UPDATE bolumler SET erisim='erken',serbest=9999999999999");
+  assert.equal((await o.get(kart)).status, 404);
 });
