@@ -12,7 +12,8 @@ export const DURUMLAR = {
 export const yonetici = c => c.kullanici?.rol === "yonetici";
 const oku = (f, k) => typeof f.get(k) === "string" ? f.get(k).trim() : "";
 const tam = v => /^[1-9]\d{0,8}$/.test(v) ? Number(v) : 0;
-export const projeYolu = id => "/creator/" + id;
+export const projeYolu = (id,inceleme=false) => (inceleme?"/yonetim":"")+"/creator/"+id;
+export const incelemeMi = c => yonetici(c) && c.url.pathname.startsWith("/yonetim/creator/");
 export const uretici = (c, p) => p.talep ? yonetici(c) : c.kullanici.id === p.sahip;
 export const duzenler = (c, p) => uretici(c,p) && (p.talep ? ["uretim","revizyon"] : ["taslak"]).includes(p.durum);
 export const gorunen = (c, p) => uretici(c,p) ? p.surum : p.teslim;
@@ -201,7 +202,9 @@ export async function islem(c,{id}) {
   const kod=oku(f,"islem"), not=oku(f,"not"), db=c.env.DB;
   const sahip=c.kullanici.id===p.sahip, admin=yonetici(c);
   const no=tam(oku(f,"bolum"))||1;
-  const don=mesaj=>geri(c,projeYolu(p.id)+"?bolum="+no,mesaj);
+  const inceleme=incelemeMi(c);
+  if (inceleme && !["ret","yayimla"].includes(kod)) return hataSayfasi(c,403);
+  const don=mesaj=>geri(c,projeYolu(p.id,inceleme)+"?bolum="+no,mesaj);
   if (String(p.adim)!==f.get("adim")) return don("Proje değişmiş. Son sürümü kontrol et.");
   if (not.length>1500) return don("Notun en fazla 1.500 karakter olabilir.");
   if (p.talep && p.odeme!=="odendi") return don("Siparişin ödeme durumu işlem için uygun değil.");
@@ -239,7 +242,7 @@ export async function islem(c,{id}) {
     is.liste.push(db.prepare(`UPDATE studio_talepler SET durum='yanitlandi',guncelleme=?,
       yanit=CASE WHEN yanit='' THEN 'Özel teslimatını üretici panelinden inceleyebilirsin.' ELSE yanit END
       WHERE id=(SELECT talep FROM creator_projeler WHERE islem=?)`).bind(Date.now(),is.token));
-  } else if (kod==="revizyon" && sahip && p.durum==="teslim") {
+  } else if (kod==="revizyon" && sahip && p.talep && ["teslim","ret"].includes(p.durum)) {
     const a=await db.prepare("SELECT id FROM creator_paneller WHERE bolum=? AND surum=? ORDER BY sira").bind(b.id,p.teslim).all();
     const sira=a.results.findIndex(x=>x.id===tam(oku(f,"panel")))+1;
     const tur=oku(f,"tur");
@@ -267,9 +270,10 @@ export async function islem(c,{id}) {
       SELECT json_extract(j.value,'$.ad'),json_extract(j.value,'$.model'),json_extract(j.value,'$.fiyat'),json_extract(j.value,'$.gun')
       FROM json_each(?) j WHERE json_extract(j.value,'$.no')=b.no)
       WHERE proje=(SELECT id FROM creator_projeler WHERE islem=?)`).bind(JSON.stringify(ayarlar),is.token));
-  } else if (kod==="ret" && admin && !sahip && p.durum==="basvuru" && not) {
+  } else if (kod==="ret" && admin && (!sahip || inceleme) && p.durum==="basvuru" && not) {
     is=degistir(db,p,{durum:"ret"},not);
-  } else if (kod==="yayimla" && admin && !sahip && p.durum==="basvuru" && dolu && p.surum===p.teslim) {
+    return geri(c,"/yonetim/creator",await is.uygula()?"Değişiklik isteği eser sahibine iletildi.":"Başvuru değişmiş. Listeyi kontrol et.");
+  } else if (kod==="yayimla" && admin && (!sahip || inceleme) && p.durum==="basvuru" && dolu && p.surum===p.teslim) {
     const yas=oku(f,"yas");
     if (f.get("onay")!=="1" || !["7+","13+","16+","18+"].includes(yas)) return don("Yaş grubunu seçip yayın onayı ver.");
     is=degistir(db,p,{durum:"yayinda"},"Yönetici onayıyla yayımlandı.");

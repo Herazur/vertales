@@ -59,10 +59,12 @@ export const METINLER = {
   },
   yaraticilar: {
     baslik: "Yaratıcılar için",
-    aciklama: "Çizgi romanını Vertales okurlarıyla buluşturmak için yaratıcı programı hakkında bilgi al ve portfolyonu paylaş.",
+    aciklama: "Webtoonunu yükle veya hikâyeni Vertales Studio ile çizdir. Son sürümü onayladıktan sonra yayın için başvur.",
     govde: c => html`
-      <p>Kendi serini ${c.env.SITE_ADI} okurlarıyla buluşturmak ister misin? Yaratıcı programımız hazırlanıyor.</p>
-      <p>Program açıldığında başvurular bu sayfadan alınacak. Şimdiden tanışmak için <a class="vurgu" href="mailto:${c.env.ILETISIM_EPOSTA}">${c.env.ILETISIM_EPOSTA}</a> adresine portfolyonla yazabilirsin.</p>`
+      <p>Çizimlerin hazırsa <a class="vurgu" href="/creator">Vertales Creator</a> üzerinden bölümlerini özel taslak olarak yükleyebilirsin. Hikâyeni ekibimize çizdirmek için <a class="vurgu" href="/studio">Vertales Studio</a> üzerinden sipariş verebilirsin.</p>
+      <p>Teslim edilen eseri incele ve gerekirse panel değişikliği iste. Son sürümü onayladıktan sonra eseri özel saklayabilir veya imzanı ve bölüm fiyatlarını seçerek yayın için başvurabilirsin.</p>
+      <p>Yayın için yönetici onayı gerekir. Gelir paylaşımı ve para çekme henüz açık değil.</p>
+      <p><a class="btn btn-ana" href="/creator">Creator Program’a git</a></p>`
   },
   iletisim: {
     baslik: "İletişim",

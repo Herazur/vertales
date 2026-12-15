@@ -46,6 +46,7 @@ function vitrin(c) {
           <a class="st-btn st-ana" href="#proje">Projeye başla ${ok}</a>
           <button class="st-btn st-ornek-ac" type="button" data-ornek hidden>${ik("oku")} Örneği incele</button>
         </div>
+        <div class="st-eylemler"><a class="st-link" href="/creator">${ik("kitap")} ${c.kullanici?"Üretici panelini aç":"Çizimlerin hazır mı? Webtoonunu yükle"} ${ok}</a></div>
       </div>
       <div class="st-trip" role="img" aria-label="Aynı kahramanın manga, webtoon ve çizgi roman portreleri">
         <div class="st-doku"></div>
@@ -98,7 +99,7 @@ function plan(c, d, hata, uygun) {
     <div class="st-satir">
       <h2 id="st-tarz"><span>01</span> Çizim tarzını seç</h2>
       ${giris && html`<div class="st-eylemler">
-        <a class="st-link" href="/creator">${ik("kitap")} Üretici paneli</a>
+        ${c.kullanici.rol==="yonetici" && html`<a class="st-link" href="/yonetim/creator">${ik("kitap")} İnceleme masası</a>`}
         <a class="st-link" href="${ARSIV}">${ik("liste")} Taleplerim</a>
         ${c.kullanici.rol === "yonetici" && html`<a class="st-link" href="${YONETIM}">${ik("ayar")} Talepleri yönet</a>`}
       </div>`}
@@ -185,7 +186,7 @@ const SORULAR = [
   ["Hikâyem nasıl çizilecek?", "Ekibimiz hikâyeni sahnelere ayırır ve çizimleri yapay zekâ desteğiyle hazırlar. Her paneli karakterlerin tutarlılığı, çizim ve anlatım açısından kontrol ederiz. Sadece son hâlini teslim ederiz."],
   ["Jeton bakiyemin tamamını kullanabilir miyim?", "Satın aldığın jetonlar ve paketle verilen bonuslar Studio’da geçerlidir. Günlük giriş, davet ve diğer ücretsiz jetonlar okuma içindir. Okurken önce mevcut ücretsiz jetonların kullanılır."],
   ["Fiyat nasıl belirlenir?", "Her bölüm için taban ücret ve varsa ek panel ücretleri toplanır. Ödemeden önce toplam tutarı görürsün. Ödeme onaylanınca projen Taleplerim bölümünde görünür."],
-  ["Hikâyem Vertales’te yayımlanır mı?", "Talebini yalnızca sen ve Vertales yönetimi görebilir. Satın alma işlemi yayın izni vermez."]
+  ["Hikâyem Vertales’te yayımlanır mı?", "Siparişin özel kalır. Teslim edilen çizimleri üretici panelinden inceleyebilir ve revizyon isteyebilirsin. Yayın için son sürümü onaylaman, başvuru yapman ve yönetici onayı alman gerekir."]
 ];
 
 export const anasayfa = c => projeSayfasi(c);
@@ -365,7 +366,7 @@ function talepKarti(t, yonetim) {
   return html`<article class="st-talep">
     <div class="st-satir">
       <small>${tarihKisa(t.olusturma)} · #${t.id} ${yonetim ? " · " + t.ad : ""}</small>
-      <span class="st-durum">${t.proje ? PROJE_DURUM[t.proje_durum] : DURUM[t.durum]}</span>
+      <span class="st-durum">${yonetim && t.proje_durum==="teslim" ? "Müşteri inceliyor" : t.proje ? PROJE_DURUM[t.proje_durum] : DURUM[t.durum]}</span>
     </div>
     <h2>${t.baslik}</h2>
     <p>${TARZ[t.tarz][0]} · ${t.bolum} bölüm × ${t.panel} panel · Toplam ${t.bolum * t.panel} panel</p>
@@ -404,15 +405,18 @@ async function liste(c, yonetim) {
   const baslik = yonetim ? "Studio talepleri" : "Taleplerim";
   const yol = yonetim ? YONETIM : ARSIV;
   const sayfaNo = sayi(c.sorgu, "sayfa", 1000000) || 1;
-  const filtre = yonetim && Object.hasOwn(DURUM, c.sorgu.get("durum")) ? c.sorgu.get("durum") : "";
-  const kosul = yonetim ? (filtre ? "WHERE t.durum=?" : "") : "WHERE t.kullanici_id=?";
-  const args = yonetim ? (filtre ? [filtre] : []) : [c.kullanici.id];
+  const istenen = c.sorgu.get("durum");
+  const kuyruk = istenen==="bekleyen";
+  const filtre = kuyruk || (yonetim && Object.hasOwn(DURUM, istenen)) ? istenen : "";
+  const kosul = kuyruk ? "WHERE s.durum='odendi' AND p.id IS NULL"+(yonetim?"":" AND t.kullanici_id=?")
+    : yonetim ? (filtre ? "WHERE t.durum=?" : "") : "WHERE t.kullanici_id=?";
+  const args = yonetim ? (filtre && !kuyruk ? [filtre] : []) : [c.kullanici.id];
   const { results } = await c.env.DB.prepare(`SELECT t.*, k.ad, p.id AS proje, p.durum AS proje_durum, s.tutar, s.test, s.jeton, s.yontem, s.kalite, s.durum AS odeme_durumu FROM studio_talepler t
     LEFT JOIN creator_projeler p ON p.talep=t.id
     LEFT JOIN studio_siparisler s ON s.kullanici_id=t.kullanici_id AND s.istek=t.istek
     JOIN kullanicilar k ON t.kullanici_id=k.id ${kosul} ORDER BY t.id DESC LIMIT 11 OFFSET ?`)
     .bind(...args, (sayfaNo - 1) * 10).all();
-  const bekleyen = yonetim ? [] : (await c.env.DB.prepare(`SELECT id,tutar,durum FROM studio_siparisler
+  const bekleyen = yonetim || kuyruk ? [] : (await c.env.DB.prepare(`SELECT id,tutar,durum FROM studio_siparisler
     WHERE kullanici_id=? AND (durum='isleniyor' OR (durum='bekliyor' AND olusturma>?)) ORDER BY olusturma DESC LIMIT 10`)
     .bind(c.kullanici.id, Date.now()-3600000).all()).results;
   const bag = no => `${yol}?sayfa=${no}&durum=${filtre}`;
@@ -421,9 +425,10 @@ async function liste(c, yonetim) {
     govde: html`<div class="st"><div class="st-ic st-liste">
       <a class="st-link" href="${yonetim ? "/yonetim" : "/studio"}">${ik("geri")} ${yonetim ? "Yönetim" : "Vertales Studio"}</a>
       <div class="st-satir"><h1>${baslik}</h1>
+        <a class="st-link" href="${yonetim?"/yonetim/creator":"/creator"}">${ik("kitap")} ${yonetim?"İnceleme masası":"Üretici paneli"}</a>
         ${!yonetim && html`<a class="st-btn st-ana" href="/studio#proje">${ik("arti")} Yeni proje</a>`}
       </div>
-      ${yonetim && html`<nav class="st-sekmeler">${Object.entries({ "": "Tümü", ...DURUM }).map(([d, ad]) =>
+      ${(yonetim || kuyruk) && html`<nav class="st-sekmeler">${Object.entries({ "": "Tümü", bekleyen:"Üretim bekliyor", ...(yonetim?DURUM:{}) }).map(([d, ad]) =>
         html`<a href="${yol}?durum=${d}" aria-current="${d === filtre ? "page" : "false"}">${ad}</a>`)}</nav>`}
       ${bekleyen.map(s => html`<a class="st-bekleyen" href="${studioYolu(s.id)}">${ik("saat")} ${fiyat(s.tutar)} · Ödeme bekleniyor ${ik("sag")}</a>`)}
       ${results.length ? results.slice(0, 10).map(t => talepKarti(t, yonetim))

@@ -75,6 +75,8 @@ r.get("/bildirim-onay", postaOnay);
 r.post("/bildirim/eposta", postaTercihi);
 r.get("/creator", Creator.panel);
 r.get("/yonetim/creator", Y.korumali(Creator.yonetim, { yalnizYonetici: true }));
+r.get("/yonetim/creator/:id", Y.korumali(Creator.detay, { yalnizYonetici: true }));
+r.post("/yonetim/creator/:id", Y.korumali(creatorIslem, { yalnizYonetici: true }));
 r.post("/creator", creatorYeni);
 r.get("/creator/panel/:id", panelOku);
 r.get("/creator/:id", Creator.detay);

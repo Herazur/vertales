@@ -4,6 +4,16 @@
     yukle.open = true;
     yukle.querySelector("input").focus({preventScroll:true});
   });
+  const revizyon = document.querySelector("#revizyon");
+  if (revizyon) {
+    for (const link of document.querySelectorAll("[data-revizyon]")) {
+      link.addEventListener("click", () => {
+        revizyon.open = true;
+        revizyon.querySelector("[name=panel]").value = link.dataset.revizyon;
+        revizyon.querySelector("[name=tur]").focus({preventScroll:true});
+      });
+    }
+  }
   for (const grup of document.querySelectorAll(".cr-model")) {
     const model = grup.querySelector("[data-model]");
     const fiyat = grup.querySelector("[data-fiyat]");

@@ -101,3 +101,31 @@
   .cr-hero .cr-row { gap:8px; }
   .cr-hero .btn { font-size:13px; }
 }
+
+.cr-tanitim h1 { line-height:1.08; font-size:clamp(30px,4.45vw,56px); }
+.cr-tanitim h1 em { color:#d5baff; font-style:normal; }
+.cr-tanitim p { max-width:43ch; }
+.cr-kaydol { display:inline-block; margin-top:18px; font-size:14px; color:#ede5fa; }
+.cr-akin article { display:flex; flex-direction:column; }
+.cr-akin .cr-link { margin-top:auto; padding-top:20px; }
+.cr-cizim { aspect-ratio:2.55; margin:-20px -20px 20px; background:url(/studio/galata.webp) 50% 12% / 300% auto; }
+.cr-akin article:nth-child(2) .cr-cizim { background-position:0 12%; }
+.cr-akin article:nth-child(3) .cr-cizim { background-position:100% 12%; }
+.cr-bedel { display:inline-flex; border-radius:9px; padding:5px 11px; background:var(--surface-2); color:var(--text); margin:4px 6px 0 0; font-weight:650; }
+.cr-bekleyen { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:20px; }
+.cr-bekleyen .cr-link { margin-left:auto; }
+.cr #yayin { scroll-margin-top:92px; }
+@media (max-width:900px) {
+  .cr-akin { grid-template-columns:1fr; }
+  .cr-akin article { display:grid; grid-template-columns:30% 1fr; gap:0 20px; }
+  .cr-akin .cr-cizim { margin:-20px 0 -20px -20px; grid-row:1 / 4; aspect-ratio:auto; background-size:300% auto; }
+}
+@media (max-width:640px) {
+  .cr-akin article { display:flex; }
+  .cr-akin .cr-cizim { margin:-16px -16px 16px; aspect-ratio:2.7; }
+  .cr-tanitim h1 { font-size:clamp(27px,7.8vw,34px); }
+  .cr-tanitim .cr-row .btn { padding:11px 10px; gap:5px; }
+}
+
+.cr-duzelt { padding:14px 16px; }
+.cr #revizyon { scroll-margin-top:92px; }

@@ -203,3 +203,63 @@ test("Silinen hesapta özel taslaklar ve görseller temizlenir",async t=>{
   assert.equal(x.dosyalar.size,0);
   assert.equal(x.sql("SELECT COUNT(*) n FROM creator_silinecek").n,0);
 });
+
+test("Ziyaretçi Creator seçeneklerini görür, özel eserler giriş gerektirir",async t=>{
+  const x=await kur(t);
+  await x.yeni();
+  const r=await x.get("/creator");
+  assert.equal(r.status,200);
+  const sayfa=await r.text();
+  assert.match(sayfa,/Webtoon yükle/);
+  assert.match(sayfa,/giris\?devam=%2Fcreator/);
+  assert.doesNotMatch(sayfa,/Galata|name="adim"/);
+  assert.equal((await x.get("/creator/1")).status,303);
+  assert.equal((await x.get("/yonetim/creator",x.u)).status,403);
+  assert.match(await (await x.get("/sayfa/yaraticilar")).text(),/Creator Program’a git/);
+});
+
+test("Ödenmiş Studio siparişi iki panelde de bekler, üretim elle başlar",async t=>{
+  const x=await kur(t);
+  siparis(x);
+  for (const [yol,rol] of [["/creator",x.u],["/yonetim/creator",x.a]]) {
+    assert.match(await (await x.get(yol,rol)).text(),/1 ödenmiş sipariş/);
+  }
+  for (const [yol,rol] of [["/studio/taleplerim",x.u],["/yonetim/studio",x.a]]) {
+    assert.match(await (await x.get(yol+"?durum=bekleyen",rol)).text(),/Postacı/);
+  }
+  assert.doesNotMatch(await (await x.get("/creator",x.z)).text(),/ödenmiş sipariş/);
+  assert.doesNotMatch(await (await x.get("/studio/taleplerim?durum=bekleyen",x.z)).text(),/Postacı/);
+  assert.equal(x.proje(),undefined);
+  await x.post("/creator",{talep:1},x.a);
+  assert.doesNotMatch(await (await x.get("/yonetim/studio?durum=bekleyen",x.a)).text(),/Postacı/);
+  assert.match(await (await x.get("/creator",x.u)).text(),/Hazırlanıyor/);
+});
+
+test("Yöneticinin kendi eserini yayınlaması da ayrı bir inceleme kararı gerektirir",async t=>{
+  const x=await kur(t);
+  await x.post("/creator",{ad:"Ay",hak:1},x.a);
+  await x.yukle(x.a);
+  await x.islem(x.a,"onay",{onay:1});
+  const yol="/yonetim/creator/1";
+  const karar=()=>({islem:"yayimla",adim:x.proje().adim,yas:"13+",onay:1});
+  assert.equal((await x.post(yol,karar(),x.a)).status,403);
+  await x.islem(x.a,"basvuru",basvuru);
+  assert.equal((await x.post(yol,karar(),x.u)).status,403);
+  assert.equal((await x.post("/creator/1",karar(),x.a)).status,403);
+  assert.match(await (await x.get(yol,x.a)).text(),/Onayla ve yayımla/);
+  assert.equal(x.sql("SELECT COUNT(*) n FROM seriler").n,0);
+  await x.post(yol,karar(),x.a);
+  assert.equal(x.proje().durum,"yayinda");
+});
+
+test("Yönetici değişiklik istediğinde özel proje listeden çıkar ve inceleme masasına dönülür",async t=>{
+  const x=await kur(t);
+  await x.yeni();
+  await x.yukle(x.u);
+  await x.islem(x.u,"onay",{onay:1});
+  await x.islem(x.u,"basvuru",basvuru);
+  const r=await x.post("/yonetim/creator/1",{islem:"ret",adim:x.proje().adim,not:"Başlığı güncelle"},x.a);
+  assert.equal(r.headers.get("location"),"/yonetim/creator");
+  assert.equal((await x.get("/creator/1",x.a)).status,404);
+  assert.match(await (await x.get("/creator/1",x.u)).text(),/Başlığı güncelle/);
+});

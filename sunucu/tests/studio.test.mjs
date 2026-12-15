@@ -291,3 +291,54 @@ test("Cüzdan düşümü ile talep kaydı aynı işlemde geri alınır", async t
   assert.equal(x.sqlite.prepare("SELECT SUM(miktar) AS n FROM cuzdan").get().n,720);
   assert.equal(x.sqlite.prepare("SELECT count(*) AS n FROM studio_siparisler").get().n,0);
 });
+
+for (const yontem of ["kart","jeton"]) {
+  test("Studio → özel teslimat → revizyon → yayın · "+yontem,async t=>{
+    const x=await ortam(t);
+    const musteri=await x.cerez(1), yonetici=await x.cerez(2), okur=await x.cerez(3);
+    const depo=new Map();
+    x.env.CREATOR={
+      put:async(k,v)=>depo.set(k,v),
+      get:async k=>depo.has(k)?{body:depo.get(k)}:null,
+      delete:async k=>depo.delete(k)
+    };
+    if (yontem==="jeton") satinAl(x);
+    const d={...form(),bolum:"1",panel:"2",yontem,tutar:yontem==="jeton"?"230":"24900"};
+    await x.post("/studio",d,musteri);
+    if (yontem==="kart") {
+      assert.equal(kayitlar(x).length,0);
+      await x.bildir();
+    }
+    const talepler=kayitlar(x);
+    assert.equal(talepler.length,1);
+    const bakiye=()=>x.sqlite.prepare("SELECT COALESCE(SUM(miktar),0) n FROM cuzdan WHERE kullanici_id=1").get().n;
+    const kalan=bakiye();
+    assert.equal(kalan,yontem==="jeton"?490:0);
+    assert.match(await (await x.get("/yonetim/creator",yonetici)).text(),/1 ödenmiş sipariş/);
+    const yol=(await x.post("/creator",{talep:talepler[0].id},yonetici)).headers.get("location");
+    assert.equal(yol,"/creator/1");
+    const gorsel=await import("node:fs/promises").then(fs=>fs.readFile(new URL("../public/favicon.png",import.meta.url)));
+    const f=new FormData();
+    f.set("islem","yukle");
+    f.set("adim","0");
+    for (const ad of ["01.png","02.png"]) f.append("gorsel",new Blob([gorsel]),ad);
+    await x.req(yol,{method:"POST",headers:{cookie:yonetici,origin:x.yerel},body:f});
+    assert.equal(depo.size,2);
+    await x.post(yol,{adim:1,islem:"teslim",onay:1},yonetici);
+    assert.equal((await x.get("/creator/panel/1",musteri)).status,200);
+    assert.equal((await x.get("/creator/panel/1",okur)).status,404);
+    await x.post(yol,{adim:2,islem:"revizyon",tur:"sil",panel:1,not:"Giriş panelini çıkaralım."},musteri);
+    await x.post(yol,{adim:3,islem:"sil",panel:3,onay:1},yonetici);
+    assert.equal(depo.size,2);
+    await x.post(yol,{adim:4,islem:"teslim",onay:1},yonetici);
+    await x.post(yol,{adim:5,islem:"onay",onay:1},musteri);
+    await x.post(yol,{adim:6,islem:"basvuru",imza:"Deniz",ozet:"Gece postası",model1:"ucretsiz",fiyat1:0,onay:1},musteri);
+    assert.equal(x.sqlite.prepare("SELECT COUNT(*) n FROM seriler").get().n,0);
+    await x.post("/yonetim"+yol,{adim:7,islem:"yayimla",yas:"13+",onay:1},yonetici);
+    assert.equal(x.sqlite.prepare("SELECT sayfa_sayisi FROM bolumler").get().sayfa_sayisi,1);
+    const key=x.sqlite.prepare("SELECT anahtar FROM bolum_sayfalari").get().anahtar;
+    assert.equal((await x.get("/medya/"+key,okur)).status,200);
+    assert.equal(bakiye(),kalan);
+    assert.equal(x.sqlite.prepare("SELECT COUNT(*) n FROM creator_gelir_taslak").get().n,0);
+  });
+}
