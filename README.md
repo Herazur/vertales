@@ -36,6 +36,16 @@ npm test
 
 Ayrıntılar: [mobil/README.md](mobil/README.md).
 
+## Paylaşılabilir sahne kartları
+
+Önce D1 için `0016_sahne_kartlari.sql` geçişini uygula, sonra Worker ve mobil uygulamayı güncelle. Mevcut ve yeni görseller için paylaşım başlangıçta kapalıdır.
+
+1. Yönetici veya seri sahibi olarak bölüm düzenleme ekranında **Dilimler → Paylaşılabilir sahne kartları** alanına git. Paylaşım izni aldığın görselleri seçip **Kart izinlerini kaydet** düğmesine bas. Bir görseli değiştirdiğinde yeni görsel için yeniden izin ver.
+2. Okur, web okuyucunun paylaş düğmesinden veya bölüm sonundan, mobilde yer iminin yanındaki paylaş simgesinden kartı açar. Yalnızca yayımlanmış, herkese ücretsiz webtoon bölümleri desteklenir. Erken erişim bittiğinde seçilen görseller kullanılabilir.
+3. İzinler kart ekranı açıldığında çevrimiçi kontrol edilir. Mobil uygulama aynı ekranı uygulama içi tarayıcıda açar. Kart, seri ve yazar adı, bölüm numarası ve bölüm bağlantısına ait QR koduyla cihazda üretilir. Okur 1080 × 1920 PNG dosyasını indirebilir veya desteklenen cihazlarda doğrudan paylaşabilir.
+
+Bir izni geri almak için ilgili görselin işaretini kaldırıp kaydet. Daha önce indirilmiş veya paylaşılmış kartlar okurlarda kalır.
+
 ## Lisans
 
 Kod [MIT](LICENSE) lisanslıdır. Webtoon içerikleri, karakterler, kapak ve afiş görselleri ile Vertales adı ve logosu lisansa dahil değildir; tüm hakları saklıdır.

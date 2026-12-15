@@ -1,6 +1,6 @@
 import type { Scene } from './sync';
 
-export type Page = { anahtar: string; genislik: number; yukseklik: number };
+export type Page = { anahtar: string; genislik: number; yukseklik: number; sira?: number; kart?: number };
 export type Progress = { konum: number; en_fazla: number; zaman: number };
 export type Chapter = {
   id: number;
@@ -129,6 +129,14 @@ export function layout(pages: Page[], width: number) {
 }
 export const progressAt = (offset: number, total: number, height: number) =>
   Math.max(0, Math.min(1, offset / Math.max(1, total - height)));
+
+// Yalnızca bölüm ve dilim numarası taşınır. Kart ekranı güncel izinleri tekrar kontrol eder.
+export function sceneCardPath(chapter: Chapter, pages: Page[], panel: number) {
+  if (!chapter.izin.acik || chapter.izin.tur !== 'ucretsiz' || !pages.some((p) => p.kart === 1)) return null;
+  const target = pages[panel]?.sira ?? panel + 1;
+  return '/sahne-karti/' + chapter.id + '#' + target;
+}
+
 export function recommend(list: Series[], follows: number[]) {
   const liked = list.filter((s) => follows.includes(s.id) || !!latest(s));
   const genres = liked.flatMap((s) => {

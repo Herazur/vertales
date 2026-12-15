@@ -1,0 +1,37 @@
+.sk-dialog, .sk-mobil .sk {
+  margin: auto; width: min(100% - 20px, 440px); border: 1px solid var(--line-2);
+  border-radius: 24px; background: var(--surface); color: var(--text);
+  box-shadow: var(--shadow); padding: 0;
+}
+.sk-dialog { max-height: 94vh; max-height: 94dvh; overscroll-behavior: contain; }
+.sk-dialog::backdrop { background: rgba(7, 5, 15, .8); backdrop-filter: blur(6px); }
+body:has(.sk-dialog[open]) { overflow: hidden; }
+.sk-mobil { display: grid; min-height: 100dvh; padding-block: 10px; }
+.sk, .sk-mobil .sk { display: grid; gap: 12px; padding: 18px clamp(12px, 4vw, 22px); text-align: center; }
+.sk [hidden] { display: none; }
+.sk header { display: flex; align-items: center; text-align: left; justify-content: space-between; }
+.sk h2 { font-size: 22px; letter-spacing: -.04em; }
+.sk p { color: var(--text-2); font-size: 13px; }
+.sk header p { color: var(--muted); margin-top: 4px; }
+.sk-sahne { position: relative; display: flex; justify-content: center; align-items: center; }
+.sk-sahne img, .sk-sahne:has(img[hidden])::before {
+  width: min(100% - 56px, 30vh, 272px); width: min(100% - 56px, 30dvh, 272px);
+  aspect-ratio: 9 / 16; border-radius: 12px; box-shadow: 0 8px 20px #07051133;
+}
+.sk-sahne:has(img[hidden])::before { content: ""; background: var(--surface-2); }
+.sk-sahne button { position: absolute; border: 1px solid var(--line-2); background: var(--surface-2); }
+.sk-sahne [data-geri] { left: 0; }
+.sk-sahne [data-ileri] { right: 0; }
+.sk-islem { display: flex; flex-wrap: wrap; gap: 8px; min-height: 46px; }
+.sk-islem .btn { flex: 1; padding: 0 10px; font-size: 14px; }
+.sk-indir { display: flex; transform: rotate(180deg); }
+.sk-bag { display: flex; flex-wrap: wrap; gap: 0 20px; justify-content: center; color: var(--accent-2); font-size: 14px; font-weight: 700; }
+.sk-bag button { min-height: 36px; }
+.sk input { min-width: 0; background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 10px; padding: 10px; }
+@media (max-height: 540px) and (min-width: 560px) {
+  .sk-dialog, .sk-mobil .sk { width: min(96vw, 660px); }
+  .sk, .sk-mobil .sk { grid-template-columns: 45% 1fr; align-content: center; }
+  .sk-sahne { grid-column: 1; grid-row: 1 / 7; }
+  .sk-sahne img, .sk-sahne:has(img[hidden])::before { width: min(100% - 60px, 44dvh); }
+  .sk > :not(.sk-sahne) { grid-column: 2; }
+}

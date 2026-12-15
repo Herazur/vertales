@@ -1,5 +1,5 @@
 // İstek bağlamı ve yanıt yardımcıları.
-export const SURUM = "22";
+export const SURUM = "23";
 
 export function ozellikler(env) {
   // Değer panelden ya da --var ile sayı/boolean olarak da gelebilir

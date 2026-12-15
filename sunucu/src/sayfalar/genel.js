@@ -6,6 +6,7 @@ import { bolumBitir, ilerlemeBolumu } from "../oduller.js";
 import { listeVerisi, seriVerisi } from "./seo.js";
 import { yaziKartlari, yazilar } from "./blog.js";
 import { sayfa, hataSayfasi } from "./kabuk.js";
+import { kartAraci, kartStili } from "./sahne-karti.js";
 import {
   ik, kart, sayfalama, sira, miniSira, aboneButon, bolumBasligi, bosDurum, erisimEtiketi, bolumSatiri, bolumErisimi,
   kapakUrl, kareUrl, afisUrl, bolumKucukUrl, bolumDilimUrl, medyaUrl, dikeyMi, seriUrl, bolumUrl,
@@ -694,6 +695,7 @@ export async function okuyucu(c, s, b, bolumler, acilanlar, { onizleme = false }
     </div>` : "";
 
   const genel = !onizleme && sayfalar.length > 0 && erisimDurumu(b, { ozellik: c.ozellik }).acik;
+  const kartVar = genel && sayfalar.some(p => p.kart);
   const baslik = `${s.ad} · Bölüm ${b.no}${b.ad ? ` · ${b.ad}` : ""}`;
   const aciklama = bolumAciklamasi(s, b);
   const seri = seriVerisi(c, s);
@@ -707,18 +709,20 @@ export async function okuyucu(c, s, b, bolumler, acilanlar, { onizleme = false }
       image: c.url.origin + bolumDilimUrl(sayfalar[0].anahtar)
     } : null,
     govdeSinifi: "okuma",
+    ekBas: kartVar ? kartStili : "",
     govde: html`<div class="okuyucu" data-okuyucu data-bolum="${b.id}" data-seri="${s.id}" data-konum="${konum}"${onizleme ? ham(" data-onizleme") : ""}>
       <div class="ok-cubuk" data-ok-cubuk aria-hidden="true"></div>
       <header class="ok-ust"><div class="kap">
         <a class="ikon-btn" href="${onizleme ? `/yonetim/bolum/${b.id}` : seriUrl(s)}" aria-label="${onizleme ? "Yönetime dön" : "Seriye dön"}">${ik("geri")}</a>
         <h1 class="ok-baslik"><b>${onizleme ? "Önizleme · " : ""}${s.ad}</b><span>Bölüm ${b.no}${b.ad ? ` · ${b.ad}` : ""}</span></h1>
         ${onizleme?'':html`<button class="ikon-btn" data-ayar-ac aria-label="Okuma ayarları" data-sonraki="${sonraki&&sonrakiE.acik?bolumUrl(s,sonraki):''}" data-indir="${b.erisim==='ucretsiz'||b.erisim==='erken'&&b.serbest<=Date.now()?1:0}">Aa</button>`}<span class="ok-yuzde" data-ok-yuzde aria-hidden="true">%0</span>
-        <button class="ikon-btn" type="button" data-paylas aria-label="Paylaş">${ik("paylas")}</button>
+        ${kartVar ? html`<button class="ikon-btn" type="button" data-paylas data-kart-ac aria-label="Sahne kartı veya bağlantı paylaş" aria-haspopup="dialog">${ik("paylas")}</button>`
+          : html`<button class="ikon-btn" type="button" data-paylas aria-label="Paylaş">${ik("paylas")}</button>`}
       </div></header>
       <div class="sayfalar" data-sayfalar>
         ${b.aciklama ? html`<p class="ok-aciklama">${b.aciklama}</p>` : ""}
         ${sayfalar.length
-        ? sayfalar.map((p, n) => html`<img src="${bolumDilimUrl(p.anahtar)}" width="${p.genislik}" height="${p.yukseklik}" alt="${s.ad}, Bölüm ${b.no}, görsel ${n + 1}/${sayfalar.length}" loading="${n < 3 ? "eager" : "lazy"}" decoding="async">`)
+        ? sayfalar.map((p, n) => html`<img src="${bolumDilimUrl(p.anahtar)}" width="${p.genislik}" height="${p.yukseklik}" alt="${s.ad}, Bölüm ${b.no}, görsel ${n + 1}/${sayfalar.length}" loading="${n < 3 ? "eager" : "lazy"}" decoding="async"${kartVar && p.kart ? html` data-kart-sira="${p.sira}"` : ""}>`)
         : html`<div class="bos">${ik("kitap")}<b>Bu bölümün görselleri henüz yüklenmedi</b></div>`}</div>
       <section class="ok-son">
         <div class="ok-son-kart">
@@ -727,6 +731,7 @@ export async function okuyucu(c, s, b, bolumler, acilanlar, { onizleme = false }
             <button class="btn btn-ikinci begen-btn${begendi ? " secili" : ""}" type="button" data-begen="${b.id}">${ik("kalp")}<span data-begen-sayi>${sayi(b.begeni)}</span></button>
             ${aboneButon(s, abone)}
           </div>
+          ${kartVar ? html`<button class="btn btn-ikinci" type="button" data-kart-ac aria-haspopup="dialog">${ik("paylas")}Sahne kartı oluştur</button>` : ""}
           ${siradaki}
           ${onizleme ? "" : geriSayim(s, b, sonraki, sonrakiE)}
           ${onizleme ? "" : html`<a href="${k ? "/oduller#bildirimler" : "/giris?devam=/oduller"}" class="vurgu okur-bag">${ik("zil")}Bildirimler ve okuma serim</a>`}
@@ -743,6 +748,7 @@ export async function okuyucu(c, s, b, bolumler, acilanlar, { onizleme = false }
         ${kenar(sonraki, "sag", "Sonraki bölüm", "Sonraki")}
       </div></nav>
       ${listeDialog}
+      ${kartVar ? html`<dialog class="sk-dialog" aria-labelledby="sk-baslik">${kartAraci(b.id)}</dialog>` : ""}
     </div>`
   });
 }

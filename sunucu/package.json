@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@block65/webcrypto-web-push": "2.0.0",
-    "jose": "^6.3.1"
+    "jose": "^6.3.1",
+    "uqr": "^0.1.3"
   }
 }

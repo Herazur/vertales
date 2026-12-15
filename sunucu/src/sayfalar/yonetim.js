@@ -561,7 +561,7 @@ async function yetkiliBolum(c, id) {
 async function bolumDuzenleIc(c, { id }, hata = "", girdi = null) {
   const { s, b } = await yetkiliBolum(c, id);
   if (!b) return hataSayfasi(c, 404);
-  const sayfalar = await V.bolumSayfalari(c.env, b.id);
+  const sayfalar = await V.bolumSayfalari(c.env, b.id, { yonetim: true });
   const dikey = dikeyMi(s);
   return yonetimSayfasi(c, {
     baslik: `${s.ad} · Bölüm ${b.no}`, geri: `/yonetim/seri/${s.id}`,
@@ -586,11 +586,36 @@ async function bolumDuzenleIc(c, { id }, hata = "", girdi = null) {
         <span>${SINIR.genislik} px genişlik · en fazla ${SINIR.maksYukseklik} px yükseklik · dosya başına 2 MB · toplam 20 MB · en fazla ${SINIR.maksGorsel} görsel. Dosya adı sırası okunma sırasıdır.</span></label>
       <div data-denetim></div>
       ${sayfalar.length ? html`<p class="kucuk-not">Yeni dilim yüklemek mevcut ${sayfalar.length} dilimin yerini alır.</p>
-        <div class="dilim-seridi">${sayfalar.map(p => html`<img src="${bolumDilimUrl(p.anahtar)}" alt="${p.sira}" loading="lazy">`)}</div>` : ""}
+        <form class="form kart-izin" method="post" action="/yonetim/bolum/${b.id}/kartlar">
+          <h3>Paylaşılabilir sahne kartları</h3>
+          <p class="kucuk-not">Yalnızca paylaşım izni aldığın görselleri seç. Okurlar bu görselleri bölüm herkese ücretsiz açıldığında Vertales kartı olarak paylaşabilir. Seçimi kaldırıp kaydederek izni geri alabilirsin.</p>
+          <div class="dilim-seridi">${sayfalar.map(p => html`<label>
+            <img src="${bolumDilimUrl(p.anahtar)}" alt="" loading="lazy">
+            <span><input type="checkbox" name="gorsel" value="${p.anahtar}"${p.kart ? ham(" checked") : ""}> Dilim ${p.sira}</span>
+          </label>`)}</div>
+          <button class="btn btn-ikinci" type="submit" name="kaydet" value="1">Kart izinlerini kaydet</button>
+        </form>` : ""}
     </div>`}`
   });
 }
 export const bolumDuzenleSayfa = korumali((c, params) => bolumDuzenleIc(c, params));
+
+export const kartlariKaydet = korumali(async (c, { id }) => {
+  const { s, b } = await yetkiliBolum(c, id);
+  if (!b || dikeyMi(s)) return hataSayfasi(c, 404);
+  const form = await formOku(c);
+  const secim = form.getAll("gorsel");
+  if (form.get("kaydet") !== "1" || secim.length > SINIR.maksGorsel) return hataSayfasi(c, 400);
+  const db = c.env.DB;
+  await db.batch([
+    db.prepare("DELETE FROM sahne_kartlari WHERE bolum_id = ?").bind(b.id),
+    db.prepare(`INSERT INTO sahne_kartlari (bolum_id, sira, anahtar)
+      SELECT bolum_id, sira, anahtar FROM bolum_sayfalari
+      WHERE bolum_id = ? AND anahtar IN (SELECT value FROM json_each(?))`).bind(b.id, JSON.stringify(secim))
+  ]);
+  bildir(c, "Sahne kartı izinleri kaydedildi.");
+  return yonlendir(c, `/yonetim/bolum/${b.id}`);
+});
 
 export const bolumGuncelle = korumali(async (c, params) => {
   const { s, b } = await yetkiliBolum(c, params.id);

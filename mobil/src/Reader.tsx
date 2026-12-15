@@ -1,5 +1,6 @@
 import { Zoom } from './Zoom';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { openBrowserAsync } from 'expo-web-browser';
 import {
   Bookmark,
   BookmarkCheck,
@@ -13,15 +14,17 @@ import {
   Play,
   Pause,
   MessageCircle,
+  Share2,
 } from 'lucide-react-native';
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { metric, usePrefs } from './preferences';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { layout, progressAt, type Book, type Page } from './model';
+import { layout, progressAt, sceneCardPath, type Book, type Page } from './model';
+import { translate } from './language';
 import {
   countReading,
   saveMark,
@@ -31,7 +34,7 @@ import {
   record,
   refresh,
 } from './store';
-import { headers, media } from './api';
+import { headers, media, origin } from './api';
 import { fileFor } from './downloads';
 import { Bar, Button, C, Empty, IconBtn, styles as u, T } from './ui';
 import { DownloadButton, type Navigation } from './catalog';
@@ -159,7 +162,7 @@ function Strip({
 }: Props & Loaded & { width: number; height: number }) {
   const edge = useSafeAreaInsets();
   const { marks } = useReader();
-  const { continuous, awake } = usePrefs();
+  const { continuous, awake, lang } = usePrefs();
   const [zoomed, zoom] = useState(false);
   const [segments, append] = useState(() => [{ id: first.id, pages: firstPages, local: firstLocal }]);
   const [current, select] = useState(0);
@@ -225,6 +228,16 @@ function Strip({
     ),
   );
   const mark = { series: s.id, chapter: b.id, panel: pages[panel]?.i ?? 0, position: ratio };
+  const card = sceneCardPath(b, segments[current].pages, mark.panel);
+  const shareCard = async () => {
+    if (!card) return;
+    play(false);
+    try {
+      await openBrowserAsync(origin + card);
+    } catch {
+      Alert.alert(translate('Sahne kartı açılamadı', lang));
+    }
+  };
   const pinned = marks.some((m) => m.chapter === b.id && Math.abs(m.position-mark.position)<.002);
   const comments = () => {
     play(false);
@@ -460,10 +473,12 @@ function Strip({
                 position: 'absolute',
                 right: 8,
                 bottom: edge.bottom + 64,
+                flexDirection: 'row',
                 backgroundColor: C.panel,
                 borderRadius: 24,
               }}
             >
+              {card && <IconBtn icon={Share2} label="Sahne kartı oluştur" press={shareCard} />}
               <IconBtn
                 icon={pinned ? BookmarkCheck : Bookmark}
                 label={pinned ? 'Sahneyi kaldır' : 'Sahneyi kaydet'}

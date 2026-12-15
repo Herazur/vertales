@@ -9,10 +9,22 @@ import {
   normalize,
   progressAt,
   resume,
+  sceneCardPath,
   stamps,
 } from '../src/model.ts';
 const fixture = JSON.parse(readFileSync(new URL('../assets/catalog.json', import.meta.url)));
 const data = { katalog: fixture.katalog, hesap: null, zaman: 0 };
+test('Sahne kartı yolu yalnızca izinli ve ücretsiz bölümlerde açılır ve medya anahtarı içermez', () => {
+  const b = { id: 17, izin: { acik: true, tur: 'ucretsiz' } };
+  const pages = [{ sira: 1, kart: 0 }, { sira: 3, kart: 1, anahtar: 'panel.jpg' }];
+  assert.equal(sceneCardPath(b, pages, 1), '/sahne-karti/17#3');
+  assert.equal(sceneCardPath(b, pages, 0), '/sahne-karti/17#1');
+  assert.equal(sceneCardPath(b, [{ anahtar: 'eski.jpg' }], 0), null);
+  for (const tur of ['acildi', 'erken', 'bekle', 'ucretli']) {
+    assert.equal(sceneCardPath({ ...b, izin: { acik: true, tur } }, pages, 1), null);
+  }
+});
+
 test('Başlangıç kataloğundaki her bölüm sıralı, eksiksiz ve ücretsiz', () => {
   const ids = new Set();
   for (const s of data.katalog)

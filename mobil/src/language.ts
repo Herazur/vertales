@@ -99,6 +99,8 @@ const english: Record<string, string> = {
   'Seriye dön': 'Back to series',
   'Beğen ve yorum yap': 'Like and comment',
   'Sahneyi kaydet': 'Save scene',
+  'Sahne kartı oluştur': 'Create a scene card',
+  'Sahne kartı açılamadı': 'Could not open the scene card',
   'Sahneyi kaldır': 'Remove scene',
   'Kilidi aç': 'Unlock',
   'Bölümü indir': 'Download chapter',
