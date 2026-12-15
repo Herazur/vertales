@@ -45,6 +45,7 @@
     "MOBIL_GOOGLE": "1",
     // Gerçek parayla jeton satışı (Stripe). Ayrıca STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, YASAL_UNVAN ve YASAL_ADRES gerekir.
     "OZELLIK_JETON_SATIS": "1",
+    "STUDIO_SATIS": "0",
     "OZELLIK_BEKLE": "1",
     "OZELLIK_YORUM": "1",
     "OZELLIK_YORUM_ONAY": "0",

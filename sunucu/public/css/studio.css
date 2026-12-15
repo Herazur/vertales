@@ -246,3 +246,29 @@ body:has(.st-ornek[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .st * { transition: none !important; }
 }
+
+/* Bölüm ve ek panel fiyatları */
+.st-tarife, .st-bekleyen, .st-hesap {
+  display: flex; gap: 9px; align-items: center; font-size: 14px; color: var(--text-2); margin-top: 18px;
+}
+.st-tarife small { display: block; margin-bottom: 3px; font-weight: 700; }
+.st-tarife .ikon, .st-tarife b, .st-odenecek { color: var(--lav); }
+.st-metin .st-eylemler { margin-top: 23px; }
+.st-hesap, .st-bekleyen {
+  background: var(--accent-soft); border-radius: 12px; padding: 14px 16px;
+  font-weight: 600; flex-wrap: wrap; margin-bottom: 20px;
+}
+.st-bekleyen:hover { color: var(--lav); }
+.st-bekleyen .ikon:last-child { margin-left: auto; }
+.st-hesap { margin: -24px 0 36px; justify-content: space-between; }
+.st-hesap strong { font-size: 19px; color: var(--lav); }
+.st-kontrol .st-satir { margin: 18px 0; }
+.st-kontrol .st-eylemler { margin-bottom: 14px; }
+.st-kontrol details { margin-top: 12px; }
+.st-odenecek { font-size: 19px; border-top: 1px solid var(--line); padding-top: 14px; }
+@media (max-width: 700px) {
+  .st-metin .st-tarife { justify-content: center; margin-top: 12px; font-size: 13px; gap: 6px; }
+  .st-metin .st-eylemler { margin-top: 16px; }
+  .st-kontrol .st-btn { width: 100%; }
+  .st-hesap { font-size: 13px; }
+}

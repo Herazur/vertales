@@ -26,9 +26,11 @@ Gizli değerler (`GOOGLE_CLIENT_SECRET`, Discord bot jetonu, Apple anahtarları 
 
 ### Vertales Studio
 
-`/studio` sayfasında ziyaretçiler örnekleri karşılaştırabilir, bir proje planlayabilir ve taslağı metin dosyası olarak indirebilir. Teklif isteği, üye giriş yaptıktan ve uyarlama hakkını onayladıktan sonra kaydedilir. Üye `/studio/taleplerim` üzerinden yanıtı görebilir veya talebini silebilir. Yönetici `/yonetim/studio` üzerinden talebi inceler ve yazılı teklif verir. Bu işlemler ödeme, otomatik üretim veya yayın başlatmaz.
+`/studio` sayfasında ziyaretçiler örnekleri karşılaştırabilir, bir proje planlayabilir ve taslağı metin dosyası olarak indirebilir. Üye sipariş özetini onayladığında sunucu fiyatı tekrar hesaplar ve Stripe Checkout oturumunu açar. Stripe'a hikâye ve çizim notları gönderilmez. Ödeme beklerken özel taslak yalnızca alıcının hesabında görünür. Doğrulanmış ödeme, yönetici için `/yonetim/studio` sayfasında tek talep oluşturur. Üye yanıtı `/studio/taleplerim` üzerinden takip eder.
 
-Worker güncellenmeden önce hedef D1 veritabanına `sunucu/migrations/0016_studio.sql` uygulanmalıdır. Studio testlerini `sunucu` dizininde `node --test tests/studio.test.mjs` ile çalıştırabilirsin.
+Worker güncellenmeden önce hedef D1 veritabanına `0016_studio.sql` ve `0017_studio_odeme.sql` uygulanmalıdır. Tarife kuruş cinsinden `sunucu/src/studio-odeme.js` içindedir. Satış için mevcut Stripe yapılandırması, satıcı bilgileri ve `STUDIO_SATIS=1` gerekir. Bildirim adresi `/odeme/stripe` olup `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded` ve `charge.dispute.created` olayları izlenir. Dönüş sayfası ve bakım görevi de ödeme durumunu Stripe üzerinden doğrular.
+
+`sunucu` dizininde `node --test tests/studio.test.mjs tests/odeme.test.mjs` komutu sahte Stripe yanıtlarıyla çalışır. Gerçek ödeme oluşturmaz.
 
 ## Mobil
 

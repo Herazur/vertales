@@ -1,3 +1,5 @@
+import { TARIFE, studioTutar, studioAcik, studioYolu, studioKaydet, studioCheckout, studioKontrol, studioSiparis } from "../studio-odeme.js";
+import { tutarYaz } from "../odeme.js";
 import { html } from "../html.js";
 import { ayniKaynak, bildir, formOku, SURUM, yonlendir } from "../cekirdek.js";
 import { tarihKisa } from "../yardimci.js";
@@ -14,7 +16,8 @@ const ARSIV = "/studio/taleplerim";
 const YONETIM = "/yonetim/studio";
 const GIRIS = "/giris?devam=";
 const BASLANGIC = { tarz: "webtoon", bolum: 1, panel: 20 };
-const css = html`<link rel="stylesheet" href="/css/studio.css?v=${SURUM}">`;
+const fiyat = kurus => (kurus / 100).toLocaleString("tr-TR") + " TL";
+const css = html`<link rel="stylesheet" href="/css/studio.css?v=${SURUM}-2">`;
 
 function studioSayfasi(c, ayarlar) {
   c.aktif = "studio";
@@ -30,13 +33,14 @@ const kalem = html`<svg viewBox="0 0 32 32" width="30" height="30" fill="none" s
 const ok = html`<svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>`;
 const marka = html`<span class="st-marka">${kalem} Vertales Studio</span>`;
 
-function vitrin() {
+function vitrin(c) {
   return html`<section class="st-giris">
     <div class="st-ic">
       <div class="st-metin">
         ${marka}
         <h1>Hikâyeni<br><em>çizgi romana</em><br>dönüştür.</h1>
         <p>Sen hikâyeni anlat, tarzını seç. Vertales ekibi her paneli özenle hazırlayıp kontrol etsin.</p>
+        <div class="st-tarife">${ik("kitap")} <span>${!studioAcik(c) && html`<small>Örnek fiyatlar</small>`}İlk ${TARIFE.dahil} panel <b>${fiyat(TARIFE.taban)}</b> · Ek panel <b>${fiyat(TARIFE.ek)}</b></span></div>
         <div class="st-eylemler">
           <a class="st-btn st-ana" href="#proje">Projeye başla ${ok}</a>
           <button class="st-btn st-ornek-ac" type="button" data-ornek hidden>${ik("oku")} Örneği incele</button>
@@ -102,10 +106,13 @@ function plan(c, d, hata) {
     <div class="st-yerlesim">
       <div>
         <h2><span>02</span> Bölümlerini planla</h2>
-        <p>Her panel hikâyendeki bir anı gösterir. Şimdilik yaklaşık bir sayı seçebilirsin.</p>
+        <p>Her bölümde ilk ${TARIFE.dahil} panel ${fiyat(TARIFE.taban)}. Sonraki her panel ${fiyat(TARIFE.ek)}. Tüm çizim tarzlarında aynı fiyat geçerli.</p>
         <div class="st-olcu">
           ${miktar("bolum", "Bölüm sayısı", d.bolum, 100)}
           ${miktar("panel", "Bölüm başına panel", d.panel, 200)}
+        </div>
+        <div class="st-hesap" data-dahil="${TARIFE.dahil}" data-taban="${TARIFE.taban}" data-ek="${TARIFE.ek}">
+          <span data-kalem></span><strong data-fiyat>${fiyat(studioTutar(d.bolum, d.panel))}</strong>
         </div>
         <h2 id="hikaye"><span>03</span> Hikâyeni anlat</h2>
         <label class="st-alan">Proje adı
@@ -124,15 +131,15 @@ function plan(c, d, hata) {
         <dl aria-live="polite">
           <div><dt>Çizim tarzı</dt><dd data-tur>${TARZ[d.tarz][0]}</dd></div>
           <div><dt>Bölüm planı</dt><dd data-plan>${d.bolum} × ${d.panel} panel</dd></div>
-          <div><dt>Toplam</dt><dd data-toplam>${d.bolum * d.panel} panel</dd></div>
+          <div><dt>Toplam panel</dt><dd data-toplam>${d.bolum * d.panel} panel</dd></div>
+          <div><dt>${studioAcik(c) ? "Toplam tutar" : "Örnek toplam"}</dt><dd data-fiyat>${fiyat(studioTutar(d.bolum, d.panel))}</dd></div>
         </dl>
-        <p>Ekibimiz hikâyeni ve panel sayısını inceleyip sana özel bir fiyat teklif eder. Talep gönderirken ödeme yapmazsın.</p>
-        ${giris ? html`<input type="hidden" name="istek" value="${d.istek}">
-          <label class="st-onay"><input name="onay" type="checkbox" value="1" required>
-            Hikâyeyi uyarlama hakkına sahibim ve teklif için Vertales ekibiyle paylaşmayı kabul ediyorum.</label>
-          <button type="submit" class="st-btn st-ana">Teklif iste ${ok}</button>`
+        <p>Stripe ödemeni doğruladığında talebin ekibe ulaşır. Yapay zekâ desteğiyle hazırlanan her paneli teslimden önce kontrol ederiz.</p>
+        ${!studioAcik(c) ? html`<p class="st-uyari">Fiyatlar örnektir. Satış açılana kadar projeni planlayabilir ve taslağını indirebilirsin.</p>`
+        : giris ? html`<input type="hidden" name="istek" value="${d.istek}">
+          <button type="submit" class="st-btn st-ana">Siparişi incele ${ok}</button>`
         : html`<a class="st-btn st-ana" data-giris-link href="${GIRIS}${encodeURIComponent("/studio#proje")}">Giriş yap ve devam et ${ok}</a>
-          <small data-uyari hidden>Giriş sırasında taslağın bu sekmede bir saat saklanır. Talebini girişten sonra gönderebilirsin.</small>
+          <small data-uyari hidden>Giriş sırasında taslağın bu sekmede bir saat saklanır. Ardından siparişini inceleyebilirsin.</small>
           <noscript>Taslağın kaybolmaması için önce giriş yap, sonra hikâyeni yaz.</noscript>`}
         <button class="st-link" data-indir type="button" hidden><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> Taslağı indir</button>
         <div class="st-gizli">${ik("kilit")} Hikâyen gizli kalır.</div>
@@ -143,8 +150,8 @@ function plan(c, d, hata) {
 
 const SORULAR = [
   ["Hikâyem nasıl çizilecek?", "Ekibimiz hikâyeni sahnelere ayırır ve çizimleri yapay zekâ desteğiyle hazırlar. Her paneli karakterlerin tutarlılığı, çizim ve anlatım açısından kontrol ederiz. Sadece son hâlini teslim ederiz."],
-  ["Fiyat nasıl belirlenir?", "Çizim tarzına, bölüm sayısına ve her bölümdeki panel sayısına göre teklif hazırlarız. Yanıtımızı Studio’da Taleplerim bölümünden görebilirsin. Teklif istemek ücretsizdir ve üretimi başlatmaz."],
-  ["Hikâyem Vertales’te yayımlanır mı?", "Talebini yalnızca sen ve Vertales yönetimi görebilir. Talep göndermek yayın izni vermez. İstersen talebini Taleplerim sayfasından silebilirsin."]
+  ["Fiyat nasıl belirlenir?", "Her bölüm için taban ücret ve varsa ek panel ücretleri toplanır. Ödemeden önce toplam tutarı görürsün. Ödeme onaylanınca projen Taleplerim bölümünde görünür."],
+  ["Hikâyem Vertales’te yayımlanır mı?", "Talebini yalnızca sen ve Vertales yönetimi görebilir. Satın alma işlemi yayın izni vermez."]
 ];
 
 export const anasayfa = c => projeSayfasi(c);
@@ -152,11 +159,11 @@ export const anasayfa = c => projeSayfasi(c);
 function projeSayfasi(c, d = {}, hata = "") {
   const veri = { ...BASLANGIC, ...d, istek: d.istek || crypto.randomUUID() };
   return studioSayfasi(c, {
-    baslik: "Vertales Studio", aciklama: "Hikâyeni webtoon, manga veya çizgi romana dönüştür. Çizim tarzını seç, bölümlerini planla ve özel teklif iste.",
+    baslik: "Vertales Studio", aciklama: "Hikâyeni webtoon, manga veya çizgi romana dönüştür. Çizim tarzını seç, bölümlerini planla ve toplam fiyatı gör.",
     durum: hata ? 400 : 200, kanonik: "/studio", robots: hata ? "noindex" : "",
-    ekBas: html`${css}<link rel="preload" href="/studio/galata.webp" as="image"><script src="/js/studio.js?v=${SURUM}" defer></script>`,
+    ekBas: html`${css}<link rel="preload" href="/studio/galata.webp" as="image"><script src="/js/studio.js?v=${SURUM}-2" defer></script>`,
     govde: html`<div class="st">
-      ${vitrin()} ${plan(c, veri, hata)}
+      ${vitrin(c)} ${plan(c, veri, hata)}
       <section class="st-ic st-sss">
         <h2>Sık sorulan sorular</h2>
         ${SORULAR.map(([soru, yanit]) => html`<details><summary>${soru} ${ik("arti")}</summary><p>${yanit}</p></details>`)}
@@ -189,21 +196,116 @@ export async function talepOlustur(c) {
   if (!d.baslik || d.baslik.length > 100 || d.hikaye.length < 20 || d.hikaye.length > 10000 || d.notlar.length > 2000) {
     return projeSayfasi(c, d, "Proje adını yaz ve hikâyeni 20 ile 10.000 karakter arasında anlat. Çizim notları en fazla 2.000 karakter olabilir.");
   }
-  if (alan(f, "onay") !== "1") return projeSayfasi(c, d, "Talep göndermek için uyarlama hakkını onayla.");
+  if (alan(f, "asama") === "duzenle") return projeSayfasi(c, d);
+  if (!studioAcik(c)) return projeSayfasi(c, d, "Şu an ödeme alamıyoruz. Taslağını indirip daha sonra tekrar deneyebilirsin.");
+  if (alan(f, "asama") !== "ode") return siparisiIncele(c, d);
+  if (alan(f, "onay") !== "1" || alan(f, "sozlesme") !== "1") {
+    return siparisiIncele(c, d, "Ödemeye geçmeden önce iki onayı da işaretle.");
+  }
+  if (alan(f, "tutar") !== String(studioTutar(d.bolum, d.panel))) {
+    return siparisiIncele(c, d, "Sipariş tutarı değişti. Güncel tutarı kontrol et.");
+  }
+  const s = await studioKaydet(c, d);
+  if (!s) return siparisiIncele(c, d, "Kısa sürede çok sayıda ödeme denemesi yapıldı. Biraz sonra tekrar dene.");
+  if (s.durum !== "bekliyor") return yonlendir(c, studioYolu(s.id));
+  if (s.taslak !== JSON.stringify(d) || s.tutar !== studioTutar(d.bolum, d.panel)) {
+    return siparisiIncele(c, { ...d, istek: crypto.randomUUID() }, "Önceki ödeme denemenden sonra proje değişti. Lütfen yeniden incele.");
+  }
+  try {
+    const o = await studioCheckout(c, s);
+    if (o?.status === "open" && checkoutAdresi(o.url)) return yonlendir(c, o.url);
+    return yonlendir(c, studioYolu(s.id));
+  } catch {
+    console.error(JSON.stringify({ olay: "studio_checkout_hatasi", siparis: s.id }));
+    return siparisiIncele(c, d, "Stripe ödeme sayfası şu an açılamadı. Aynı siparişle tekrar dene.");
+  }
+}
 
-  const zaman = Date.now();
-  const sonuc = await c.env.DB.prepare(`INSERT INTO studio_talepler
-    (kullanici_id, istek, tarz, bolum, panel, baslik, hikaye, notlar, olusturma, guncelleme)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(kullanici_id, istek) DO NOTHING`)
-    .bind(c.kullanici.id, d.istek, d.tarz, d.bolum, d.panel, d.baslik, d.hikaye, d.notlar, zaman, zaman).run();
-  bildir(c, sonuc.meta.changes ? "Talebin alındı. Yanıtı buradan takip edebilirsin." : "Bu talebin zaten alındı.");
-  return yonlendir(c, ARSIV);
+function checkoutAdresi(url) {
+  return typeof url === "string" && url.startsWith("https://checkout.stripe.com/");
+}
+
+function siparisiIncele(c, d, hata = "") {
+  const toplam = studioTutar(d.bolum, d.panel);
+  const ek = d.bolum * Math.max(0, d.panel - TARIFE.dahil);
+  return studioSayfasi(c, {
+    baslik: "Siparişi incele", durum: hata && c.istek.method === "POST" ? 400 : 200,
+    govde: html`<div class="st"><div class="st-ic st-liste">
+      ${marka}
+      <div class="st-satir"><h1>Siparişi incele</h1></div>
+      ${hata && html`<p class="st-uyari" role="alert">${hata}</p>`}
+      <section class="st-talep st-kontrol">
+        <h2>${d.baslik}</h2>
+        <p>${TARZ[d.tarz][0]} · ${d.bolum} bölüm × ${d.panel} panel · Toplam ${d.bolum * d.panel} panel</p>
+        <details><summary>Hikâye ve çizim notları ${ik("arti")}</summary><p>${d.hikaye}</p><p>${d.notlar}</p></details>
+        <div class="st-satir"><span>${d.bolum} bölüm × ${fiyat(TARIFE.taban)}</span><b>${fiyat(d.bolum * TARIFE.taban)}</b></div>
+        ${ek > 0 && html`<div class="st-satir"><span>${ek} ek panel × ${fiyat(TARIFE.ek)}</span><b>${fiyat(ek * TARIFE.ek)}</b></div>`}
+        <div class="st-satir st-odenecek"><span>Ödenecek toplam</span><b>${tutarYaz(toplam)}</b></div>
+        <details>
+          <summary>Ön bilgilendirme ve hizmet koşulları ${ik("arti")}</summary>
+          <p>Hizmeti ${c.env.YASAL_UNVAN} sunar. ${c.env.YASAL_ADRES} · ${c.env.ILETISIM_EPOSTA}</p>
+          <p>Sipariş, ${c.kullanici.eposta} hesabı için yukarıdaki kapsamda dijital hikâye uyarlamasını içerir. Gösterilen tutar vergiler dahil tek seferlik toplam bedeldir. Stripe ödemeyi doğrulayınca talebin ekibe iletilir.</p>
+          <p>Çizimler yapay zekâ desteğiyle hazırlanır. Ekibimiz her paneli kontrol eder ve teslim bilgilerini Taleplerim üzerinden paylaşır. Sipariş yayın izni içermez.</p>
+          <p>İptal, cayma, iade ve diğer taleplerin için sipariş bilgilerinle ${c.env.ILETISIM_EPOSTA} adresine yazabilirsin. Yasal tüketici hakların saklıdır.</p>
+        </details>
+        <form action="/studio" method="post">
+          ${Object.entries(d).map(([k,v]) => html`<input type="hidden" name="${k}" value="${v}">`)}
+          <input type="hidden" name="tutar" value="${toplam}">
+          <label class="st-onay"><input name="onay" type="checkbox" value="1" required>Hikâyeyi uyarlama hakkına sahibim. Ödeme onaylanınca projemin Vertales ekibine iletilmesini kabul ediyorum.</label>
+          <label class="st-onay"><input name="sozlesme" type="checkbox" value="1" required>Ön bilgilendirmeyi ve hizmet koşullarını okudum, kabul ediyorum.</label>
+          <div class="st-eylemler">
+            <button class="st-btn st-ana" name="asama" value="ode">${ik("kilit")} ${fiyat(toplam)} öde</button>
+            <button class="st-btn" name="asama" value="duzenle" formaction="/studio#proje" formnovalidate>Projeyi düzenle</button>
+          </div>
+          <small>${c.gelistirme ? "Test modu · " : ""}Kart bilgilerini yalnızca Stripe ödeme sayfasına girersin.</small>
+        </form>
+      </section>
+    </div></div>`
+  });
+}
+
+export async function odemeDurumu(c, { id }) {
+  if (!c.kullanici) return yonlendir(c, GIRIS + encodeURIComponent(c.url.pathname));
+  let s = await studioSiparis(c.env, id);
+  if (!s || s.kullanici_id !== c.kullanici.id) return hataSayfasi(c, 404);
+  let o, hata = false;
+  if (s.oturum && ["bekliyor", "isleniyor"].includes(s.durum)) {
+    try {
+      o = await studioKontrol(c.env, s);
+      s = await studioSiparis(c.env, id);
+    } catch { hata = true; }
+  }
+  if (s.durum === "odendi") {
+    bildir(c, "Ödemen onaylandı. Talebin Studio ekibine ulaştı.");
+    return yonlendir(c, ARSIV);
+  }
+  const devam = studioAcik(c) && s.durum === "bekliyor" && o?.status === "open" && checkoutAdresi(o.url);
+  const taslak = s.taslak && JSON.parse(s.taslak);
+  const bitti = s.durum === "iptal" || (!s.oturum && Date.now()-s.olusturma > 25 * 60000);
+  if (taslak && (bitti || !s.oturum)) {
+    return siparisiIncele(c, bitti ? { ...taslak, istek: crypto.randomUUID() } : taslak,
+      "Ödeme tamamlanmadı. Talebin ekibe iletilmedi. Yeniden deneyebilirsin.");
+  }
+  const baslik = ({ iade: "Ödeme iade edildi", itiraz: "Ödemeye itiraz edildi", iptal: "Ödeme tamamlanmadı" })[s.durum]
+    || (devam ? "Ödeme tamamlanmadı" : "Ödeme kontrol ediliyor");
+  return studioSayfasi(c, {
+    baslik, govde: html`<div class="st"><div class="st-ic st-liste">
+      ${marka}<section class="st-talep"><h2>${baslik}</h2>
+      <p>${taslak?.baslik} · ${fiyat(s.tutar)}</p>
+      ${["bekliyor","isleniyor"].includes(s.durum) && html`<p>${hata ? "Stripe’a şu an ulaşamadık. " : ""}Ödeme onaylandığında talebin ekibe iletilecek. Yeni sipariş oluşturmadan buradan kontrol edebilirsin.</p>`}
+      <div class="st-eylemler">
+        ${devam && html`<a class="st-btn st-ana" href="${o.url}">Ödemeye dön ${ok}</a>`}
+        <a class="st-btn" href="${studioYolu(id)}">Durumu yenile</a>
+        <a class="st-link" href="${ARSIV}">Taleplerim</a>
+      </div></section>
+    </div></div>`
+  });
 }
 
 export async function talepSil(c, { id }) {
   if (!c.kullanici || !ayniKaynak(c)) return hataSayfasi(c, 403);
   if (alan(await formOku(c), "sil") !== "1") return hataSayfasi(c, 400);
-  const sonuc = await c.env.DB.prepare("DELETE FROM studio_talepler WHERE id=? AND kullanici_id=?")
+  const sonuc = await c.env.DB.prepare("DELETE FROM studio_talepler WHERE id=? AND kullanici_id=? AND NOT EXISTS (SELECT 1 FROM studio_siparisler s WHERE s.kullanici_id=studio_talepler.kullanici_id AND s.istek=studio_talepler.istek)")
     .bind(id, c.kullanici.id).run();
   if (!sonuc.meta.changes) return hataSayfasi(c, 404);
   bildir(c, "Talebin silindi.");
@@ -218,12 +320,13 @@ function talepKarti(t, yonetim) {
     </div>
     <h2>${t.baslik}</h2>
     <p>${TARZ[t.tarz][0]} · ${t.bolum} bölüm × ${t.panel} panel · Toplam ${t.bolum * t.panel} panel</p>
+    ${t.tutar && html`<div class="st-tarife">${ik("kilit")} ${fiyat(t.tutar)} · ${t.odeme_durumu === "odendi" ? "Ödendi" : t.odeme_durumu === "iade" ? "İade edildi" : "Ödemeye itiraz edildi"} ${t.test ? "· Test" : ""}</div>`}
     ${t.yanit && html`<div class="st-yanit"><b>Studio yanıtı</b><p>${t.yanit}</p></div>`}
     <details>
       <summary>Hikâye ve çizim notları ${ik("arti")}</summary>
       <p>${t.hikaye}</p>
       ${t.notlar && html`<b>Çizim notları</b><p>${t.notlar}</p>`}
-      ${!yonetim && html`<form action="${ARSIV}/${t.id}/sil" method="post" class="st-sil">
+      ${!yonetim && !t.tutar && html`<form action="${ARSIV}/${t.id}/sil" method="post" class="st-sil">
         <label class="st-onay"><input type="checkbox" required name="sil" value="1">Talebimi ve varsa yanıtı kalıcı olarak silmek istiyorum.</label>
         <button class="st-btn" type="submit">Talebi sil</button>
       </form>`}
@@ -231,7 +334,7 @@ function talepKarti(t, yonetim) {
     ${yonetim && html`<form class="st-islem" action="${YONETIM}/${t.id}" method="post">
       <input type="hidden" name="surum" value="${t.guncelleme}">
       <label class="st-alan">Hikâye sahibine yanıt
-        <textarea name="yanit" rows="3" maxlength="2000" required placeholder="Teklifini ve kapsamını yaz…">${t.yanit}</textarea>
+        <textarea name="yanit" rows="3" maxlength="2000" required placeholder="Projenin durumunu ve teslim bilgilerini yaz…">${t.yanit}</textarea>
       </label>
       <div class="st-eylemler">
         <button class="st-btn st-ana" name="islem" value="yanit">${t.yanit ? "Yanıtı güncelle" : "Yanıtı gönder"}</button>
@@ -252,9 +355,13 @@ async function liste(c, yonetim) {
   const filtre = yonetim && Object.hasOwn(DURUM, c.sorgu.get("durum")) ? c.sorgu.get("durum") : "";
   const kosul = yonetim ? (filtre ? "WHERE t.durum=?" : "") : "WHERE t.kullanici_id=?";
   const args = yonetim ? (filtre ? [filtre] : []) : [c.kullanici.id];
-  const { results } = await c.env.DB.prepare(`SELECT t.*, k.ad FROM studio_talepler t
+  const { results } = await c.env.DB.prepare(`SELECT t.*, k.ad, s.tutar, s.test, s.durum AS odeme_durumu FROM studio_talepler t
+    LEFT JOIN studio_siparisler s ON s.kullanici_id=t.kullanici_id AND s.istek=t.istek
     JOIN kullanicilar k ON t.kullanici_id=k.id ${kosul} ORDER BY t.id DESC LIMIT 11 OFFSET ?`)
     .bind(...args, (sayfaNo - 1) * 10).all();
+  const bekleyen = yonetim ? [] : (await c.env.DB.prepare(`SELECT id,tutar,durum FROM studio_siparisler
+    WHERE kullanici_id=? AND (durum='isleniyor' OR (durum='bekliyor' AND olusturma>?)) ORDER BY olusturma DESC LIMIT 10`)
+    .bind(c.kullanici.id, Date.now()-3600000).all()).results;
   const bag = no => `${yol}?sayfa=${no}&durum=${filtre}`;
   return studioSayfasi(c, {
     baslik,
@@ -265,8 +372,9 @@ async function liste(c, yonetim) {
       </div>
       ${yonetim && html`<nav class="st-sekmeler">${Object.entries({ "": "Tümü", ...DURUM }).map(([d, ad]) =>
         html`<a href="${yol}?durum=${d}" aria-current="${d === filtre ? "page" : "false"}">${ad}</a>`)}</nav>`}
+      ${bekleyen.map(s => html`<a class="st-bekleyen" href="${studioYolu(s.id)}">${ik("saat")} ${fiyat(s.tutar)} · Ödeme bekleniyor ${ik("sag")}</a>`)}
       ${results.length ? results.slice(0, 10).map(t => talepKarti(t, yonetim))
-        : html`<p class="st-talep">${yonetim ? "Gösterilecek talep yok." : "Henüz bir teklif talebin yok. İlk projeni oluşturarak başlayabilirsin."}</p>`}
+        : bekleyen.length ? "" : html`<p class="st-talep">${yonetim ? "Gösterilecek talep yok." : "Henüz bir talebin yok. İlk projeni oluşturarak başlayabilirsin."}</p>`}
       <div class="st-eylemler">
         ${sayfaNo > 1 && html`<a class="st-link" href="${bag(sayfaNo - 1)}">${ik("sol")} Önceki</a>`}
         ${results.length > 10 && html`<a class="st-link" href="${bag(sayfaNo + 1)}">Sonraki ${ik("sag")}</a>`}

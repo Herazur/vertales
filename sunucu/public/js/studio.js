@@ -8,12 +8,19 @@
   const sayac = sec("[data-say]");
   const adimlar = form.querySelectorAll("[data-adim]");
 
+  const hesap = sec(".st-hesap").dataset;
+  const tl = kurus => (kurus / 100).toLocaleString("tr-TR") + " TL";
   function guncelle() {
     const gecerli = bolum.validity.valid && panel.validity.valid;
     sayac.textContent = `${hikaye.value.length.toLocaleString("tr")} / 10.000`;
     sec("[data-tur]").textContent = tarzAdi();
     sec("[data-plan]").textContent = gecerli ? `${bolum.value} × ${panel.value} panel` : "—";
     sec("[data-toplam]").textContent = gecerli ? `${(bolum.value * panel.value).toLocaleString("tr")} panel` : "—";
+    const ek = bolum.value * Math.max(0, panel.value - Number(hesap.dahil));
+    const fiyat = bolum.value * hesap.taban + ek * hesap.ek;
+    sec("[data-kalem]").textContent = gecerli
+      ? bolum.value + " bölüm" + (ek ? " + " + ek + " ek panel" : " · Taban ücret") : "Bölüm ve panel sayılarını kontrol et";
+    for (const el of form.querySelectorAll("[data-fiyat]")) el.textContent = gecerli ? tl(fiyat) : "—";
     for (const b of adimlar) {
       const input = b.parentElement.querySelector("input");
       b.disabled = input.value !== "" && (b.dataset.adim === "1"
@@ -61,7 +68,7 @@
   indir.hidden = false;
   indir.addEventListener("click", () => {
     const metin = ["Vertales Studio", baslik.value.trim() || "Adsız proje", tarzAdi(),
-      sec("[data-plan]").textContent + " · " + sec("[data-toplam]").textContent, "Hikâye", hikaye.value.trim(),
+      sec("[data-plan]").textContent + " · " + sec("[data-toplam]").textContent, sec("[data-fiyat]").textContent, "Hikâye", hikaye.value.trim(),
       "Çizim notları", notlar.value.trim()].join("\n\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([metin], { type: "text/plain;charset=utf-8" }));
@@ -71,7 +78,7 @@
   });
 
   // Metni URL'ye koyma. Yalnızca girişe geçerken, bu sekme için tek kullanımlık taslak.
-  if (sec(".st-uyari")) form.scrollIntoView();
+  if (sec(".st-uyari[role=alert]")) form.scrollIntoView();
   const giris = sec("[data-giris-link]");
   const anahtar = "vt-studio-taslak";
   const alanlar = [tarz, bolum, panel, baslik, hikaye, notlar];

@@ -9,6 +9,7 @@ import { medyaSun } from "./medya.js";
 import { bakiye } from "./veri.js";
 import { hataSayfasi } from "./sayfalar/kabuk.js";
 import { FANTASTIK_WEBTOON_YOLU } from "./sayfalar/bilesenler.js";
+import { studioBekleyenleriKontrolEt } from "./studio-odeme.js";
 import * as Studio from "./sayfalar/studio.js";
 import { jetonSayfasi } from "./sayfalar/jeton.js";
 import { kitaplik } from "./sayfalar/kitaplik.js";
@@ -72,6 +73,7 @@ r.get("/bildirim-onay", postaOnay);
 r.post("/bildirim/eposta", postaTercihi);
 r.get("/studio", Studio.anasayfa);
 r.post("/studio", Studio.talepOlustur);
+r.get("/studio/odeme/:id", Studio.odemeDurumu);
 r.get("/studio/taleplerim", Studio.talepler);
 r.post("/studio/taleplerim/:id/sil", Studio.talepSil);
 r.get("/yonetim/studio", Y.korumali(Studio.studioYonetimi, { yalnizYonetici: true }));
@@ -189,8 +191,11 @@ async function baglamOlustur(istek, env, ctx) {
 
 // Süresi dolmuş oturumlar, sıfırlama bağlantıları ve 1 günden eski giriş denemeleri
 async function temizle(env) {
+  await studioBekleyenleriKontrolEt(env);
   const simdi = Date.now();
   await env.DB.batch([
+    env.DB.prepare("DELETE FROM studio_siparisler WHERE durum IN ('bekliyor','iptal') AND olusturma < ? AND oturum IS NULL").bind(simdi - 864e5),
+    env.DB.prepare("UPDATE studio_siparisler SET taslak=NULL WHERE durum='iptal' AND taslak IS NOT NULL AND olusturma < ?").bind(simdi - 864e5),
     env.DB.prepare("DELETE FROM oturumlar WHERE bitis < ?").bind(simdi),
     env.DB.prepare("DELETE FROM mobil_kimlikler WHERE bitis < ?").bind(simdi),
     env.DB.prepare("DELETE FROM mobil_kodlar WHERE bitis < ?").bind(simdi),

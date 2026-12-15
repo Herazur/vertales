@@ -1,4 +1,5 @@
 // Jeton satın alma: paket özeti ve satış onayı, Stripe'a yönlendirme, ödeme dönüşü ve Stripe bildirimleri.
+import { studioOlay } from "../studio-odeme.js";
 import { premiumOlay } from '../premium.js';
 import { html } from "../html.js";
 import { sayfa, hataSayfasi } from "./kabuk.js";
@@ -179,6 +180,6 @@ export async function stripeBildirim(c) {
   let olay;
   try { olay = JSON.parse(govde); } catch { return new Response("bozuk govde", { status: 400 }); }
   if (olay?.livemode !== !test) return new Response("odeme modu gecersiz", { status: 400 });
-  if(!await premiumOlay(c.env,olay)) await bildirimIsle(c.env, olay);
+  if (!await studioOlay(c.env, olay) && !await premiumOlay(c.env,olay)) await bildirimIsle(c.env, olay);
   return new Response(JSON.stringify({ alindi: true }), { headers: { "content-type": "application/json" } });
 }
