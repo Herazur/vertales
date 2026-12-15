@@ -74,7 +74,7 @@ export async function okurIslem(c,id,islem,v){
   if(!Number.isInteger(v.hedef)||v.hedef<1||v.hedef>50)return hata();
   await run('INSERT INTO okur_ayar(okur,hedef) VALUES(?,?) ON CONFLICT(okur) DO UPDATE SET hedef=excluded.hedef',id,v.hedef);break;
  case 'avatar':
-  if(!await stilKaydet(run,id,v))return hata();
+  if(!await stilKaydet(db,id,v))return hata();
   break;
  default:return hata();
  }
@@ -145,7 +145,7 @@ export async function okur(c){
    </div>
    ${gecmis}
    <section class="panel vt" id="profil">
-   ${stilEditoru(c,prem)}
+   ${await stilEditoru(c,prem)}
  <form data-api="profil"><label>Rumuz <input name="rumuz" maxlength="20" required placeholder="okur_01" value="${p?.rumuz||''}"></label>
  <div class="vt-row">${seri.map(s=>html`<label><input type="checkbox" name="liste" value="${s.id}" ${sen.includes(s.id)?'checked':''}> ${s.ad}</label>`)}</div>
  <button class="btn btn-ana">Listeyi okurlarla paylaş</button> ${p?html`<button type="button" class="btn" data-vt="gizle">Paylaşımı kaldır</button>`:''}</form>

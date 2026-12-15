@@ -213,7 +213,8 @@ export async function sonOkunanlar(env, kullaniciId, sinir = 24) {
 
 export async function yorumlar(env, bolumId, sinir = 50, okur=0) {
   const { results } = await env.DB.prepare(
-    `SELECT y.id, y.metin,y.spoiler,y.yanit,(SELECT COUNT(*) FROM yorum_kalp WHERE yorum=y.id) kalp, EXISTS(SELECT 1 FROM yorum_kalp WHERE yorum=y.id AND okur=?3) begendim, y.olusturma, y.kullanici_id, k.ad FROM yorumlar y JOIN kullanicilar k ON k.id = y.kullanici_id
+    `SELECT y.id, y.metin,y.spoiler,y.yanit,(SELECT COUNT(*) FROM yorum_kalp WHERE yorum=y.id) kalp, EXISTS(SELECT 1 FROM yorum_kalp WHERE yorum=y.id AND okur=?3) begendim, y.olusturma, y.kullanici_id, k.ad, CASE WHEN json_extract(pa.veri,'$.yorumStili')=1 THEN json_extract(pa.veri,'$.karakter') END karakter,
+      CASE WHEN json_extract(pa.veri,'$.yorumStili')=1 THEN json_extract(pa.veri,'$.cerceve') END cerceve FROM yorumlar y JOIN kullanicilar k ON k.id = y.kullanici_id LEFT JOIN okur_ayar pa ON pa.okur=k.id
      WHERE y.bolum_id = ?1 AND y.durum = 'yayinda' AND NOT EXISTS(SELECT 1 FROM mobil_engel WHERE (okur=?3 AND engel=y.kullanici_id) OR (engel=?3 AND okur=y.kullanici_id)) AND NOT EXISTS(SELECT 1 FROM mobil_sikayet WHERE okur=?3 AND yorum=y.id) ORDER BY y.olusturma DESC LIMIT ?2`
   ).bind(bolumId, sinir, okur).all();
   return results;

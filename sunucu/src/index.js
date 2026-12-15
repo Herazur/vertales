@@ -1,3 +1,4 @@
+import { seriStilGorseli } from "./koleksiyon.js";
 // Vertales Worker giriş noktası.
 import { yonlendirici } from "./yonlendirici.js";
 import { ozellikler, cerezleriOku } from "./cekirdek.js";
@@ -90,6 +91,7 @@ r.post("/api/okundu", G.apiOkundu);
 r.get("/sayfa/:ad", G.metinSayfasi);
 r.get("/sitemap.xml", G.siteHaritasi);
 r.get("/robots.txt", G.robots);
+r.get("/profil/seri/:kod", seriStilGorseli);
 r.get("/medya/:anahtar+", (c, { anahtar }) => medyaSun(c.istek, c.env, c.ctx, anahtar));
 
 // Üyelik
@@ -170,7 +172,7 @@ async function baglamOlustur(istek, env, ctx) {
   if(c.kullanici && istek.method==='GET' && (!mobil||url.pathname.endsWith('/durum'))){
     const id=c.kullanici.id;
     ctx.waitUntil(env.DB.prepare("INSERT OR IGNORE INTO web_ziyaret VALUES(?,?,?)").bind(trGunAnahtari(Date.now()),id,mobil?'mobil':'web').run().catch(()=>{}));
-    if(!mobil)c.avatar=(await env.DB.prepare("SELECT avatar, json_extract(veri, '$.karakter') karakter, json_extract(veri, '$.cerceve') cerceve FROM okur_ayar WHERE okur=?").bind(id).first());
+    if(!mobil)c.avatar=(await env.DB.prepare("SELECT avatar, json_extract(veri, '$.yorumStili') yorumStili, json_extract(veri, '$.karakter') karakter, json_extract(veri, '$.cerceve') cerceve FROM okur_ayar WHERE okur=?").bind(id).first());
   }
   if (mobil) return c;
   if (c.kullanici && c.ozellik.jeton && istek.method === "GET") {

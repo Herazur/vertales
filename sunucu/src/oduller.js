@@ -1,3 +1,4 @@
+import { profilKoleksiyonu } from "./koleksiyon.js";
 import { GUN_MS, trGunAnahtari } from "./yardimci.js";
 import { rastgeleJeton } from "./oturum.js";
 import { yonlendir } from "./cekirdek.js";
@@ -53,7 +54,9 @@ export async function ilerlemeBolumu(c, bolumId, zaman) {
 export async function bolumBitir(c, bolumId, zaman = Date.now(), { ilkKayit = false } = {}) {
   const b = await ilerlemeBolumu(c, bolumId, zaman);
   if (b?.bicim !== "webtoon") return false;
-  return okumaGunuKaydet(c, b.id, zaman, ilkKayit);
+  const yeni = await okumaGunuKaydet(c, b.id, zaman, ilkKayit);
+  if (yeni) await profilKoleksiyonu(c.env.DB, c.kullanici.id, b.seri_id);
+  return yeni;
 }
 
 // Eski istemciler yalnızca en yüksek oranı gönderebilir. Bu veri ilk bitirmeyi

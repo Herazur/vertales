@@ -40,7 +40,7 @@ function ustBar(c) {
               <div class="acilir-bas"><b>${k.ad}</b><span>${k.eposta}</span></div>
               <a href="/kitaplik">${ik("kitap")}Kitaplığım</a>
               ${c.ozellik.jeton ? html`<a href="/jeton">${ik("elmas")}Jetonlarım</a>` : ""}
-              <a href="/okur#profil">${ik("kullanici")}Profil görünümü</a><a href="/okur">${ik("oku")}Okur Merkezi</a><a href="/hesap">${ik("kullanici")}Hesabım</a>
+              <a href="/okur#profil">${ik("kullanici")}Profil koleksiyonum</a><a href="/okur">${ik("oku")}Okur Merkezi</a><a href="/hesap">${ik("kullanici")}Hesabım</a>
               ${yonetebilir ? html`<a href="/yonetim">${ik("ayar")}Yönetim paneli</a>` : ""}
               <hr><form method="post" action="/cikis"><button type="submit">${ik("cikis")}Çıkış yap</button></form>
             </div></div>`
@@ -126,7 +126,7 @@ ${ogUrl ? html`<meta property="og:image" content="${ogUrl}"><meta name="twitter:
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/fontlar/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/site.css?v=${SURUM}">
-${c.kullanici ? html`<link rel="stylesheet" href="/profil/v1/stil.css">` : ""}
+${c.kullanici || c.ozellik.yorum ? html`<link rel="stylesheet" href="/profil/v2/stil.css">` : ""}
 <link rel="stylesheet" href="/css/okuma.css?v=${SURUM}">
 ${["/okur", "/oduller"].includes(c.url.pathname) ? html`<link rel="stylesheet" href="/css/merkez.css?v=${SURUM}">` : ""}
 ${veri ? html`<script type="application/ld+json">${jsonGom(veri)}</script>` : ""}

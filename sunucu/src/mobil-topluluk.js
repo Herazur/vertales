@@ -1,3 +1,4 @@
+import { profilUnvani } from "./koleksiyon.js";
 import { json } from "./cekirdek.js";
 export async function topluluk(c,id,islem,b,v) {
   const db=c.env.DB, simdi=Date.now();
@@ -14,12 +15,14 @@ export async function topluluk(c,id,islem,b,v) {
     const beg=await db.prepare("SELECT begeni, EXISTS(SELECT 1 FROM begeniler WHERE kullanici_id=?1 AND bolum_id=?2) AS begendi FROM bolumler WHERE id=?2").bind(id,b).first();
     const yorumlar=c.ozellik.yorum ? (await db.prepare(`SELECT y.id,y.metin,y.olusturma,y.yanit,y.spoiler,COALESCE((SELECT '@'||rumuz FROM okur_profil WHERE okur=k.id),k.ad) ad,
       (SELECT COUNT(*) FROM yorum_kalp WHERE yorum=y.id) kalp,
-      EXISTS(SELECT 1 FROM yorum_kalp WHERE yorum=y.id AND okur=?1) sevdim,y.kullanici_id=?1 AS benim
-      FROM yorumlar y JOIN kullanicilar k ON k.id=y.kullanici_id WHERE y.bolum_id=?2 AND y.durum='yayinda'
+      EXISTS(SELECT 1 FROM yorum_kalp WHERE yorum=y.id AND okur=?1) sevdim,y.kullanici_id=?1 AS benim, CASE WHEN json_extract(pa.veri,'$.yorumStili')=1 THEN json_extract(pa.veri,'$.karakter') END karakter,
+      CASE WHEN json_extract(pa.veri,'$.yorumStili')=1 THEN json_extract(pa.veri,'$.cerceve') END cerceve
+      FROM yorumlar y JOIN kullanicilar k ON k.id=y.kullanici_id LEFT JOIN okur_ayar pa ON pa.okur=k.id WHERE y.bolum_id=?2 AND y.durum='yayinda'
       AND NOT EXISTS (SELECT 1 FROM mobil_engel WHERE (okur=?1 AND engel=k.id) OR (engel=?1 AND okur=k.id))
       AND NOT EXISTS (SELECT 1 FROM mobil_sikayet WHERE okur=?1 AND yorum=y.id)
       ORDER BY y.olusturma DESC LIMIT 100`).bind(id,b).all()).results : [];
     if(c.sorgu.get("spoiler")!=="1")for(const y of yorumlar)if(y.spoiler)y.metin="Sürprizbozan içerik gizlendi.";
+    for (const y of yorumlar) if (profilUnvani(y.cerceve)) y.unvan = profilUnvani(y.cerceve);
     return json(c,{...beg,yorumlar});
   } else if(islem==="begen"){
     if(typeof v.begen!=="boolean") return hata("Geçersiz beğeni.");

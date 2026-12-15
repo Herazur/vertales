@@ -1,3 +1,5 @@
+import { avatar } from "../profil-stili.js";
+import { profilUnvani } from "../koleksiyon.js";
 // Okurun gördüğü sayfalar ve okuma/etkileşim uçları.
 import {toplu} from '../web-okur.js';
 import {premiumSecenek} from '../premium.js';
@@ -686,8 +688,8 @@ export async function okuyucu(c, s, b, bolumler, acilanlar, { onizleme = false }
           <input name="metin" maxlength="500" required autocomplete="off" placeholder="Yorumunu yaz (sürprizi bozma!)" aria-label="Yorum"><label><input type="checkbox" name="spoiler"> Sürprizbozan</label><label><input type="checkbox" required name="onay"> Yorum kurallarını kabul ediyorum</label>
           <button class="btn btn-ana btn-kucuk" type="submit">Gönder</button></form>`
         : html`<a class="satir-form giris-uyari" href="/giris?devam=${encodeURIComponent(bolumUrl(s, b) + "#yorumlar")}">Yorum yazmak için giriş yap</a>`}
-      ${yorumListesi.length ? yorumListesi.map(y => html`<div class="yorum" id="yorum-${y.id}"><span class="avatar">${y.ad.charAt(0).toLocaleUpperCase("tr")}</span><div>
-          <b>${y.ad}${k?.id === y.kullanici_id ? html`<em>sen</em>` : ""}</b>${y.yanit?html`<a href="#yorum-${y.yanit}"> · #${y.yanit} için yanıt</a>`:''}${y.spoiler?html`<details><summary>Sürprizbozan içeriği göster</summary><p>${y.metin}</p></details>`:html`<p>${y.metin}</p>`}
+      ${yorumListesi.length ? yorumListesi.map(y => html`<div class="yorum" id="yorum-${y.id}"><span class="avatar">${avatar(y,y.ad)}</span><div>
+          <b>${y.ad}${profilUnvani(y.cerceve) ? html`<span class="pv-unvan">✦ ${profilUnvani(y.cerceve)}</span>` : ""}${k?.id === y.kullanici_id ? html`<em>sen</em>` : ""}</b>${y.yanit?html`<a href="#yorum-${y.yanit}"> · #${y.yanit} için yanıt</a>`:''}${y.spoiler?html`<details><summary>Sürprizbozan içeriği göster</summary><p>${y.metin}</p></details>`:html`<p>${y.metin}</p>`}
           ${k?html`<div class="vt-row"><button data-vt="yorum-begen" data-bolum="${b.id}" data-yorum="${y.id}" data-begen="${Number(!y.begendim)}">${y.begendim?'♥':'♡'} ${y.kalp}</button><button data-yanit="${y.id}">Yanıtla</button></div>`:''}
           <div class="y-alt"><span>${onceSure(y.olusturma)}</span>${k&&k.id!==y.kullanici_id?html`<button data-vt="sikayet" data-bolum="${b.id}" data-yorum="${y.id}" data-onay="Bu yorumu incelemeye gönderip gizlemek istiyor musun?">Bildir</button><button data-vt="engelle" data-bolum="${b.id}" data-yorum="${y.id}" data-onay="Bu okuru engellemek istiyor musun?">Engelle</button>`:''}
             ${k && (k.id === y.kullanici_id || k.rol === "yonetici") ? html`<form method="post" action="/yorum/${y.id}/sil"><input type="hidden" name="devam" value="${bolumUrl(s, b)}#yorumlar"><button type="submit">Sil</button></form>` : ""}

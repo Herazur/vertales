@@ -17,10 +17,14 @@ import { useNav } from '../navigation';
 import { request } from '../api';
 import { act, currentSession, showError, useReader } from '../store';
 import { Button, C, Head, Section, styles as u, T } from '../ui';
+import { Portrait } from '../profile-style';
 type Thread = {
   begeni: number;
   begendi: number;
   yorumlar: {
+    karakter?: string;
+    cerceve?: string;
+    unvan?: string;
     yanit?: number;
     spoiler?: number;
     kalp?: number;
@@ -139,10 +143,17 @@ export default function Community() {
             <Section title={'Yorumlar · ' + thread.yorumlar.length} />
             {thread.yorumlar.map((y) => (
               <View key={y.id} style={[u.block, { marginBottom: 12 }]}>
-                <T bold color={C.accent}>
-                  #{y.id} {y.ad} {y.yanit ? '↳ #' + y.yanit : ''} ·{' '}
-                  {new Date(y.olusturma).toLocaleDateString('tr-TR')}
-                </T>
+                <View style={u.row}>
+                  <Portrait name={y.ad.replace(/^@/, '')} size={44}
+                    look={{ karakter: y.karakter || '', cerceve: y.cerceve || '', avatar: '' }} />
+                  <View style={{ flex: 1 }}>
+                    <T bold color={C.accent}>
+                      #{y.id} {y.ad} {y.yanit ? '↳ #' + y.yanit : ''} ·{' '}
+                      {new Date(y.olusturma).toLocaleDateString('tr-TR')}
+                    </T>
+                    {!!y.unvan && <T bold size={12} color={C.gold}>✦ {y.unvan}</T>}
+                  </View>
+                </View>
                 {y.spoiler && !opened.includes(y.id) ? (
                   <Button label="Sürprizbozanı göster" secondary press={() => reveal([...opened, y.id])} />
                 ) : (

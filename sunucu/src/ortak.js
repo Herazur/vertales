@@ -1,4 +1,4 @@
-import { profilStilleri } from './profil-stili.js';
+import { profilKoleksiyonu, profilTemelleri } from './koleksiyon.js';
 import {bolumBitir} from './oduller.js';
 import {json} from './cekirdek.js';
 import {sha256Hex,webOturum,mobilOturum} from './oturum.js';
@@ -75,7 +75,7 @@ export async function ortak(c,id,v){
  list('SELECT gun,saniye FROM okur_toplam WHERE okur=? AND gun>=?',day(370)),
  list('SELECT gun,bolum_id FROM okuma_gunleri WHERE kullanici_id=? AND gun>=? ORDER BY gun DESC LIMIT 1500',day(31)),
  list('SELECT bolum FROM okur_goruldu WHERE okur=? ORDER BY zaman DESC LIMIT 500')]);
- return json(c,{ayar:JSON.parse(a?.veri||'{}'),avatar:a?.avatar||'',stiller:v.stiller===true?profilStilleri:undefined,hedef:a?.hedef||1,donem:p||{hafta:60,ay:240},marks,times,chapters,read:read.map(x=>x.bolum)});
+ return json(c,{ayar:JSON.parse(a?.veri||'{}'),avatar:a?.avatar||'',stiller:v.stiller===true?await profilKoleksiyonu(db,id):undefined,temeller:v.stiller===true?profilTemelleri:undefined,hedef:a?.hedef||1,donem:p||{hafta:60,ay:240},marks,times,chapters,read:read.map(x=>x.bolum)});
 }
 export async function gecmisPanel(c){
  const db=c.env.DB,id=c.kullanici.id;

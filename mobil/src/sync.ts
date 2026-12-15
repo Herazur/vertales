@@ -1,9 +1,14 @@
 import type { Journal } from './activity';
 export type Scene = {series:number;chapter:number;panel:number;position:number};
 export type Change = {bolum:number;konum:number;zaman:number;sil:boolean};
+export type Prize = { id:string; ad:string; acik:boolean; kosul?:string; unvan?:string };
+export type Collection = Prize & {
+ seri:string; seriId:number; okunan:number; toplam:number; siradaki:number|null;
+ karakterler:Prize[]; final:Prize;
+};
 export type Remote = {
- stiller?: { id:string; ad:string; seri:string; karakterler:{id:string;ad:string}[] }[];
- ayar:{karakter?:string;cerceve?:string;ton?:number;hiz?:number;sonraki?:boolean};
+ stiller?:Collection[]; temeller?:Prize[];
+ ayar:{yorumStili?:boolean;karakter?:string;cerceve?:string;ton?:number;hiz?:number;sonraki?:boolean};
  avatar:string;hedef:number;donem:{hafta:number;ay:number};
  marks:{bolum:number;konum:number;seri_id:number;sayfa_sayisi:number}[];
  times:{gun:string;saniye:number}[];chapters:{gun:string;bolum_id:number}[];read:number[];
