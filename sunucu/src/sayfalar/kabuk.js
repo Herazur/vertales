@@ -109,6 +109,7 @@ export function sayfa(c, { baslik, aciklama = "", govde, govdeSinifi = "", kanon
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${tamBaslik}</title>
 <meta name="description" content="${aciklamaMetni}">
+${c.url.pathname === "/" ? html`<meta name="business-profile-verification" content="j_MaClsUE0nHSrIPPekr9H-XgwdrLVroOyNlTRWGNBo">` : ""}
 ${c.url.pathname === "/" && c.env.GOOGLE_SITE_DOGRULAMA ? html`<meta name="google-site-verification" content="${c.env.GOOGLE_SITE_DOGRULAMA}">` : ""}
 ${robots || genel ? html`<meta name="robots" content="${robots || "max-image-preview:large"}">` : ""}
 ${kanonikUrl ? html`<link rel="canonical" href="${kanonikUrl}">` : ""}
