@@ -53,7 +53,7 @@
     bul(".pv-ilerleme").hidden = sekme === "kisisel";
     bul("[data-stil-seri]").textContent = d?.seri || (odul ? "Başlangıç çerçevesi" : bilgi);
     bul("[data-kosul-metin]").textContent = deneme ? d.kosul : odul ? "Koleksiyonunda" : "Kilitli bir ödüle dokunarak ilerlemeni gör.";
-    bul("[data-sayac]").textContent = d?.toplam ? d.okunan + " / " + d.toplam : "";
+    bul("[data-stil-adet]").textContent = d?.toplam ? d.okunan + " / " + d.toplam : "";
     const oran = bul("[data-oran]");
     oran.hidden = !d?.toplam;
     oran.max = Number(d?.toplam) || 1;

@@ -126,7 +126,7 @@ ${ogUrl ? html`<meta property="og:image" content="${ogUrl}"><meta name="twitter:
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/fontlar/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/site.css?v=${SURUM}">
-${c.kullanici || c.ozellik.yorum ? html`<link rel="stylesheet" href="/profil/v2/stil.css">` : ""}
+${c.kullanici || c.ozellik.yorum ? html`<link rel="stylesheet" href="/profil/v2/stil.css?v=2">` : ""}
 <link rel="stylesheet" href="/css/okuma.css?v=${SURUM}">
 ${["/okur", "/oduller"].includes(c.url.pathname) ? html`<link rel="stylesheet" href="/css/merkez.css?v=${SURUM}">` : ""}
 ${veri ? html`<script type="application/ld+json">${jsonGom(veri)}</script>` : ""}

@@ -76,6 +76,17 @@ test("Profil stili eski fotoğrafı ve okuma ayarlarını korur, web ve mobil ar
   assert.equal((await oku()).ayar.cerceve, "");
 });
 
+test("Profildeki bölüm sayısı geri sayım saatinden bağımsızdır", async t => {
+  const { o, cookie } = await kur(t, false);
+  const sayfa = await (await o.get("/okur", cookie)).text();
+  const ilerleme = sayfa.match(/<div class="pv-ilerleme"[\s\S]*?<progress/)?.[0] || "";
+  assert.match(ilerleme, /data-stil-adet/);
+  assert.doesNotMatch(ilerleme, /data-sayac/);
+  const betik = await readFile(new URL("../public/profil/v2/stil.js", import.meta.url), "utf8");
+  assert.match(betik, /\[data-stil-adet\]/);
+  assert.doesNotMatch(betik, /\[data-sayac\]/);
+});
+
 test("Geçersiz kimlikler veya oturumsuz istekler seçimi değiştiremez", async t => {
   const { o, web, mobil, oku } = await kur(t);
   assert.equal((await web({ karakter: "kahya", cerceve: "gunes" })).status, 200);

@@ -12,6 +12,7 @@ import type { Session } from './model';
 import type { Remote, Collection, Prize } from './sync';
 import { useNav } from './navigation';
 import { LockKeyhole } from 'lucide-react-native';
+import Svg, { Path } from 'react-native-svg';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming, Easing, cancelAnimation, useReducedMotion } from 'react-native-reanimated';
 
 type Look = { karakter: string; cerceve: string; avatar: string; yorumStili?: boolean };
@@ -31,11 +32,14 @@ function Sparkles({ size }: { size: number }) {
     return () => cancelAnimation(angle);
   }, [angle, reduced]);
   const motion = useAnimatedStyle(() => ({ transform: [{ rotate: angle.get() + 'deg' }] }));
-  const dot = Math.max(3, size * .06);
   return (
-    <Animated.View pointerEvents="none" style={[motion, { position: 'absolute', width: size, height: size,
-      borderRadius: size / 2, borderWidth: 1, borderColor: C.gold, alignItems: 'center', justifyContent: 'space-between' }]}>
-      {[0, 1].map(i => <View key={i} style={{ borderRadius: dot, backgroundColor: '#fff3a4', width: dot, height: dot }} />)}
+    <Animated.View pointerEvents="none" style={[motion, { position: 'absolute', width: size, height: size }]}>
+      <Svg width={size} height={size} viewBox="0 0 128 128">
+        {[0, 180].map(deg => (
+          <Path key={deg} transform={`rotate(${deg} 64 64)`} fill="#ffdc80"
+            d="M42 12 Q72 -2 98 17 L100 12 L101 18 L107 21 L100 22 L98 28 L96 22 Q74 4 42 12Z" />
+        ))}
+      </Svg>
     </Animated.View>
   );
 }
@@ -64,9 +68,9 @@ export function Portrait({ look, name, size, local }: {
           <T size={Math.round(d * 0.44)} heavy>{avatar || name.charAt(0).toLocaleUpperCase('tr')}</T>
         )}
       </View>
+      {cerceve.startsWith('final-') && <Sparkles size={size} />}
       {!!cerceve && <Image source={asset(cerceve, true)} contentFit="contain"
         style={{ position: 'absolute', width: size, height: size }} />}
-      {cerceve.startsWith('final-') && <Sparkles size={size} />}
     </View>
   );
 }

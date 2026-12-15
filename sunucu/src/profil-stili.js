@@ -103,7 +103,7 @@ export async function stilEditoru(c, prem) {
         <small>Yeni fotoğraf veya simge kaydedersen eski fotoğrafın kaldırılır.</small>
       </div>
       <div class="pv-ilerleme" aria-live="polite">
-        <div><strong data-stil-seri></strong><b data-sayac></b></div>
+        <div><strong data-stil-seri></strong><b data-stil-adet></b></div>
         <progress data-oran aria-label="Tamamlanan bölümler" hidden></progress>
         <div><span data-kosul-metin></span><a data-devam hidden>Okumaya devam et →</a></div>
       </div>
@@ -116,6 +116,6 @@ export async function stilEditoru(c, prem) {
       </div>
     </div>
   </div>
-  <script src="/profil/v2/stil.js" defer></script>
+  <script src="/profil/v2/stil.js?v=2" defer></script>
   <h3>Okuma listem</h3><p>Paylaştığın listede yalnızca rumuzun ve seçtiğin seriler görünür.</p>`;
 }

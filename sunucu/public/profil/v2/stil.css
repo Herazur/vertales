@@ -101,17 +101,17 @@
 .pv-paylas input { accent-color: var(--accent); }
 .pv-paylas small { font-weight: 500; }
 .pv-unvan { display: inline-block; margin: 0 4px; padding: 3px 7px; font-size: 11px; line-height: 1.4; border-radius: 9px; font-weight: 750; color: #ffe29b; background: #43301a; }
-.pv-final::after {
-  content: ""; position: absolute; inset: 1%; pointer-events: none; border-radius: 50%;
-  background: radial-gradient(circle at 50% 5%,white 1.6%,#ffd75e 2.4%,transparent 5%),
-    radial-gradient(circle at 50% 95%,white 1.6%,#e8a443 2.4%,transparent 5%),
-    radial-gradient(circle at 5% 50%,white 1%,transparent 3%),
-    radial-gradient(circle at 95% 50%,white 1%,transparent 3%);
-  box-shadow: inset 0 0 0 1px #ffd87e, 0 0 7px #ffbe4055;
+.pv-final > .pv-halka { filter: drop-shadow(0 0 3px #ffd57999); }
+/* Işıklar portrenin ve çerçeve motiflerinin arkasında kalsın. */
+.pv-final::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: repeating-conic-gradient(from -24deg, transparent, #ffbf4855 32deg, #ffd671 55deg,
+    #fffbe4 60deg, transparent 63deg 180deg);
+  mask: radial-gradient(circle closest-side, transparent 82%, #000 88% 90%, transparent 97%);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .pv-final::after { animation: pv-parilti 6s linear infinite; }
-  .pv-kutu[data-kilit="1"] .pv-final::after { animation: none; }
+  .pv-final::before { animation: pv-parilti 6s linear infinite; }
+  .pv-kutu[data-kilit="1"] .pv-final::before { animation: none; }
 }
 @keyframes pv-parilti { to { transform: rotate(1turn); } }
 @media (max-width: 700px) {
