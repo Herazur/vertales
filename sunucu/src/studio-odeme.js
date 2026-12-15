@@ -1,11 +1,77 @@
 import { stripe, stripeTestModu, satisDurumu, siparisNo, OTURUM_DESENI } from "./odeme.js";
 import { denemeAsildi, denemeKaydet } from "./oturum.js";
 
-// Tüm tutarlar kuruş. Formdan gelen fiyat yalnızca kullanıcının gördüğü özeti doğrular.
-export const TARIFE = Object.freeze({ dahil: 20, taban: 34900, ek: 1500 });
-export const TARIFE_SURUM = "studio-1";
-export const studioTutar = (bolum, panel) =>
-  bolum * (TARIFE.taban + Math.max(0, panel - TARIFE.dahil) * TARIFE.ek);
+// TL tutarları kuruş cinsinden. Bir bölümde ilk 20 panel tek fiyat.
+export const KALITELER = {
+  "1K": { ad: "Standart", taban: 24900, ek: 1000, jeton: 230, ekJeton: 9 },
+  "2K": { ad: "HD", taban: 34900, ek: 1500, jeton: 320, ekJeton: 14 },
+  "4K": { ad: "Premium", taban: 49900, ek: 2300, jeton: 460, ekJeton: 21 },
+  "8K": { ad: "Ultra", taban: 94900, ek: 4600, jeton: 850, ekJeton: 42 }
+};
+export const TARIFE = { dahil: 20, ...KALITELER["1K"] };
+export const TARIFE_SURUM = "studio-2";
+export function studioTutar(bolum, panel, kalite = "1K", yontem = "kart") {
+  const k = KALITELER[kalite];
+  const ek = Math.max(0, panel - TARIFE.dahil);
+  return bolum * (yontem === "jeton" ? k.jeton + ek * k.ekJeton : k.taban + ek * k.ek);
+}
+
+// Okuma harcamaları önce o anda eldeki ücretsiz jetonları tüketir.
+// En düşük kümülatif fark, daha sonra alınan hediyelerin harcanmış ücretli
+// bakiyeyi geri getirmesini önler. İadeler ve Studio daima ücretli kısımdan düşer.
+const UYGUN_BAKIYE = `SELECT MAX(0, MIN(COALESCE(SUM(miktar),0),
+  COALESCE(SUM(ucretli),0) + MIN(0,COALESCE(MIN(serbest),0)))) AS uygun
+  FROM (
+    SELECT miktar, ucretli, SUM(CASE WHEN ucretli=0 AND neden!='satin_alma' THEN miktar ELSE 0 END)
+      OVER (ORDER BY id ROWS UNBOUNDED PRECEDING) AS serbest
+    FROM (
+      SELECT c.id, c.neden, c.miktar, CASE
+        WHEN c.neden='satin_alma' AND (
+          (o.test=?2 AND o.durum IN ('odendi','iade','itiraz') AND o.odeme IS NOT NULL)
+          OR m.ozet IS NOT NULL) THEN c.miktar
+        WHEN c.miktar<0 AND (c.neden='iade' OR (c.neden='duzeltme' AND c.referans GLOB 'studio:*')) THEN c.miktar
+        ELSE 0 END AS ucretli
+      FROM cuzdan c
+      LEFT JOIN odemeler o ON o.id=substr(c.referans,7) AND c.referans GLOB 'odeme:*' AND o.kullanici_id=c.kullanici_id
+      LEFT JOIN mobil_makbuz m ON m.ozet=substr(c.referans,7) AND c.referans GLOB 'mobil:*' AND m.kullanici_id=c.kullanici_id
+      WHERE c.kullanici_id=?1
+    )
+  )`;
+
+export async function studioBakiye(c) {
+  if (!c.kullanici) return 0;
+  const r = await c.env.DB.prepare(UYGUN_BAKIYE).bind(c.kullanici.id, Number(c.gelistirme)).first();
+  return r.uygun;
+}
+
+// Aynı D1 işlemi içinde bakiyeyi yeniden oku, siparişi oluştur, jetonu düş ve talebi ilet.
+// Sadece bu denemede oluşturulan rastgele sipariş kimliği harcama yapabilir.
+export async function studioJetonOde(c, d) {
+  const db = c.env.DB;
+  const id = siparisNo();
+  const uid = c.kullanici.id;
+  const tutar = studioTutar(d.bolum, d.panel, d.kalite);
+  const jeton = studioTutar(d.bolum, d.panel, d.kalite, "jeton");
+  const zaman = Date.now();
+  const [siparis] = await db.batch([
+    db.prepare(`INSERT INTO studio_siparisler
+      (id,kullanici_id,istek,kalite,tutar,tarife,test,durum,yontem,jeton,olusturma,odeme_zamani)
+      SELECT ?3,?1,?4,?5,?6,?7,?2,'odendi','jeton',?8,?9,?9
+      WHERE ?8 <= (${UYGUN_BAKIYE}) AND NOT EXISTS (
+        SELECT 1 FROM studio_talepler WHERE kullanici_id=?1 AND istek=?4)
+      ON CONFLICT(kullanici_id,istek) DO NOTHING`)
+      .bind(uid, Number(c.gelistirme), id, d.istek, d.kalite, tutar, TARIFE_SURUM, jeton, zaman),
+    db.prepare(`INSERT INTO cuzdan(kullanici_id,miktar,neden,referans,olusturma)
+      SELECT kullanici_id,-jeton,'duzeltme','studio:'||id,olusturma FROM studio_siparisler WHERE id=?`).bind(id),
+    db.prepare(`INSERT INTO studio_talepler(kullanici_id,istek,tarz,bolum,panel,baslik,hikaye,notlar,olusturma,guncelleme)
+      SELECT kullanici_id,istek,?,?,?,?,?,?,olusturma,olusturma FROM studio_siparisler WHERE id=?`)
+      .bind(d.tarz,d.bolum,d.panel,d.baslik,d.hikaye,d.notlar,id)
+  ]);
+  if (siparis.meta.changes) return id;
+  const mevcut = await db.prepare("SELECT id FROM studio_siparisler WHERE kullanici_id=? AND istek=?")
+    .bind(uid, d.istek).first();
+  return mevcut?.id || null;
+}
 
 export const studioAcik = c => c.env.STUDIO_SATIS === "1" && satisDurumu(c.env, c.ozellik, c).acik;
 export const studioYolu = id => `/studio/odeme/${id}`;
@@ -21,16 +87,16 @@ export async function studioKaydet(c, d) {
   const sinir = "studio:" + kullanici.id;
   if (await denemeAsildi(env, sinir)) return null;
   const r = await env.DB.prepare(`INSERT INTO studio_siparisler
-    (id,kullanici_id,istek,taslak,tutar,tarife,test,olusturma) VALUES(?,?,?,?,?,?,?,?)
+    (id,kullanici_id,istek,taslak,tutar,tarife,test,olusturma,kalite) VALUES(?,?,?,?,?,?,?,?,?)
     ON CONFLICT(kullanici_id,istek) DO NOTHING`)
-    .bind(siparisNo(), kullanici.id, d.istek, JSON.stringify(d), studioTutar(d.bolum, d.panel),
-      TARIFE_SURUM, Number(stripeTestModu(env)), Date.now()).run();
+    .bind(siparisNo(), kullanici.id, d.istek, JSON.stringify(d), studioTutar(d.bolum, d.panel, d.kalite),
+      TARIFE_SURUM, Number(stripeTestModu(env)), Date.now(), d.kalite).run();
   if (r.meta.changes) await denemeKaydet(env, sinir);
   return bul();
 }
 
 function eslesir(s, o) {
-  return Boolean(s && o && OTURUM_DESENI.test(o.id) && o.id.startsWith(s.test ? "cs_test_" : "cs_live_") &&
+  return Boolean(s && s.yontem === "kart" && o && OTURUM_DESENI.test(o.id) && o.id.startsWith(s.test ? "cs_test_" : "cs_live_") &&
     (!s.oturum || s.oturum === o.id) && o.mode === "payment" && o.livemode === !s.test &&
     o.client_reference_id === "studio_" + s.id && o.metadata?.studio === s.id &&
     o.currency === "try" && o.amount_total === s.tutar);
@@ -39,12 +105,12 @@ function eslesir(s, o) {
 const API = "2026-11-18.endive";
 export async function studioCheckout(c, s) {
   const { env } = c;
-  if (s.test !== Number(stripeTestModu(env)) || s.durum !== "bekliyor" || !s.taslak) return null;
+  if (s.yontem !== "kart" || s.test !== Number(stripeTestModu(env)) || s.durum !== "bekliyor" || !s.taslak) return null;
   if (s.oturum) return studioKontrol(env, s);
   if (Date.now() - s.olusturma > 25 * 60000) return null;
   const d = JSON.parse(s.taslak);
   const donus = c.url.origin + studioYolu(s.id);
-  const ad = `Vertales Studio · ${d.bolum} bölüm × ${d.panel} panel`;
+  const ad = `Vertales Studio · ${s.kalite} · ${d.bolum} bölüm × ${d.panel} panel`;
   const metadata = { studio: s.id };
   // Aynı anahtarla tekrarda bütün alanlar sabit kalır.
   const etiket = s.id.slice(0, 8).replace(/[0-9]/g, n => String.fromCharCode(103 + Number(n)));

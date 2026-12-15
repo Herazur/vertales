@@ -33,7 +33,7 @@ async function ortam(t) {
 
 
 const form = () => ({
-  istek: crypto.randomUUID(), tarz: "manga", baslik: "Gece postası", bolum: "3", panel: "22",
+  istek: crypto.randomUUID(), kalite: "1K", yontem: "kart", tarz: "manga", baslik: "Gece postası", bolum: "3", panel: "22",
   hikaye: "Duru, bir ateş kuşuyla İstanbul semalarında karşılaşır.", notlar: "Ay ışığı", onay: "1", asama: "ode", sozlesme: "1", tutar: String(studioTutar(3,22))
 });
 const talepler = "/studio/taleplerim";
@@ -210,4 +210,84 @@ test("Dönüş ve bildirim gelmese bile bakım görevi ödenen siparişi buluyor
   await studioBekleyenleriKontrolEt(x.env);
   await studioBekleyenleriKontrolEt(x.env);
   assert.equal(kayitlar(x).length, 1);
+});
+
+const coinForm = () => ({ ...form(), yontem: "jeton", bolum: "1", panel: "50", tutar: "500" });
+function satinAl(x, miktar = 720) {
+  x.sqlite.prepare(`INSERT INTO odemeler(id,kullanici_id,eposta,paket,jeton,tutar,para_birimi,odeme,durum,onay,olusturma,test)
+    VALUES('paket',1,'okur@example.test','j600',?,74999,'try','pi_test','odendi','ok',1,1)`).run(miktar);
+  x.sqlite.prepare("INSERT INTO cuzdan(kullanici_id,miktar,neden,referans,olusturma) VALUES(1,?,'satin_alma','odeme:paket',1)").run(miktar);
+}
+
+test("Dört kalite ve altı panel örneği, TL ve jeton tarifeleri", () => {
+  const paneller = [20,30,45,50,75,100];
+  for (const [kalite, kart, jetonlar] of [
+    ["1K",54900,[230,320,455,500,725,950]],
+    ["2K",79900,[320,460,670,740,1090,1440]],
+    ["4K",118900,[460,670,985,1090,1615,2140]],
+    ["8K",232900,[850,1270,1900,2110,3160,4210]]
+  ]) {
+    assert.equal(studioTutar(1,50,kalite),kart);
+    assert.deepEqual(paneller.map(n=>studioTutar(1,n,kalite,"jeton")),jetonlar);
+    assert.equal(studioTutar(3,50,kalite,"jeton"),3*jetonlar[3]);
+  }
+});
+
+test("720 jetonun 500'ü tek kez düşülür. Tekrar ve eşzamanlı başka sipariş bakiyeyi aşmaz", async t => {
+  const x = await ortam(t);
+  const cookie = await x.cerez(1);
+  satinAl(x);
+  const d = coinForm();
+  const incele = await x.post("/studio",{ ...d, asama: "" },cookie);
+  assert.match(await incele.text(), /220 jeton kalır/);
+  const r = await Promise.all([d,d,coinForm()].map(v=>x.post("/studio",v,cookie)));
+  assert.ok(r.some(o=>o.status===303));
+  assert.equal(kayitlar(x).length,1);
+  assert.equal(x.istekler.length,0);
+  assert.equal(x.sqlite.prepare("SELECT SUM(miktar) AS n FROM cuzdan").get().n,220);
+  const siparis = x.sqlite.prepare("SELECT * FROM studio_siparisler").get();
+  assert.equal(siparis.jeton,500);
+  assert.equal(siparis.taslak,null);
+  assert.equal(siparis.odeme,null);
+  assert.match(await (await x.get(panel,await x.cerez(2))).text(),/1K · 500 jeton · Ödendi/);
+  assert.match(await (await x.get("/studio",cookie)).text(),/220 jeton|◆ 220/);
+});
+
+test("Ödüller, iade, geçersiz kalite, ödeme değişikliği ve yetersiz bakiye sipariş üretmez", async t => {
+  const x=await ortam(t);
+  const cookie=await x.cerez(1);
+  x.sqlite.exec(`INSERT INTO cuzdan(kullanici_id,miktar,neden,referans,olusturma)
+    VALUES (1,2000,'bonus','damga:1',1),(1,1000,'duzeltme','hediye',2),(1,900,'satin_alma','odeme:yok',3)`);
+  for (const fark of [{},{kalite:"16K"},{yontem:"bedava"},{tutar:"1"},{kalite:"4K"}]) {
+    assert.equal((await x.post("/studio",{ ...coinForm(), ...fark },cookie)).status,400);
+  }
+  satinAl(x);
+  x.sqlite.exec(`INSERT INTO cuzdan(kullanici_id,miktar,neden,referans,olusturma) VALUES (1,-720,'iade','odeme:paket',4);
+    UPDATE odemeler SET durum='iade'`);
+  assert.equal((await x.post("/studio",coinForm(),cookie)).status,400);
+  assert.equal(kayitlar(x).length,0);
+  assert.equal(x.istekler.length,0);
+});
+
+test("Okumada önce eldeki ücretsiz jetonlar düşer, yeni ödül eski harcamayı karşılamaz", async t => {
+  const x=await ortam(t);
+  const cookie=await x.cerez(1);
+  satinAl(x,500);
+  x.sqlite.exec(`INSERT INTO cuzdan(kullanici_id,miktar,neden,referans,olusturma)
+    VALUES (1,20,'bonus','hosgeldin',2),(1,-25,'kilit','bolum:1',3),(1,10,'bonus','damga:1',4)`);
+  assert.equal((await x.post("/studio",coinForm(),cookie)).status,400);
+  assert.match(await (await x.get("/studio",cookie)).text(), /◆ 495/);
+  x.sqlite.exec(`INSERT INTO mobil_makbuz(ozet,kullanici_id,platform,urun,jeton,olusturma) VALUES('abc',1,'ios','j30',30,5);
+    INSERT INTO cuzdan(kullanici_id,miktar,neden,referans,olusturma) VALUES (1,30,'satin_alma','mobil:abc',5)`);
+  assert.equal((await x.post("/studio",coinForm(),cookie)).status,303);
+  assert.match(await (await x.get("/studio",cookie)).text(), /◆ 25</);
+});
+
+test("Cüzdan düşümü ile talep kaydı aynı işlemde geri alınır", async t => {
+  const x=await ortam(t);
+  satinAl(x);
+  x.sqlite.exec("CREATE TRIGGER reddet BEFORE INSERT ON studio_talepler BEGIN SELECT RAISE(ABORT,'test'); END");
+  assert.equal((await x.post("/studio",coinForm(),await x.cerez(1))).status,500);
+  assert.equal(x.sqlite.prepare("SELECT SUM(miktar) AS n FROM cuzdan").get().n,720);
+  assert.equal(x.sqlite.prepare("SELECT count(*) AS n FROM studio_siparisler").get().n,0);
 });

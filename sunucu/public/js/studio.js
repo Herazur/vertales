@@ -2,7 +2,7 @@
   "use strict";
   const form = document.getElementById("proje");
   if (!form) return;
-  const { tarz, bolum, panel, hikaye, baslik, notlar } = form.elements;
+  const { tarz, bolum, panel, hikaye, baslik, notlar, kalite, yontem } = form.elements;
   const sec = s => document.querySelector(s);
   const tarzAdi = () => form.querySelector("input[name=tarz]:checked").closest("label").querySelector("strong").textContent;
   const sayac = sec("[data-say]");
@@ -17,7 +17,19 @@
     sec("[data-plan]").textContent = gecerli ? `${bolum.value} × ${panel.value} panel` : "—";
     sec("[data-toplam]").textContent = gecerli ? `${(bolum.value * panel.value).toLocaleString("tr")} panel` : "—";
     const ek = bolum.value * Math.max(0, panel.value - Number(hesap.dahil));
-    const fiyat = bolum.value * hesap.taban + ek * hesap.ek;
+    const oran = form.querySelector("input[name=kalite]:checked").dataset;
+    const fiyat = bolum.value * oran.taban + ek * oran.ek;
+    const jeton = bolum.value * oran.jeton + ek * oran.ekJeton;
+    const say = n => Number(n).toLocaleString("tr-TR");
+    sec("[data-coz]").textContent = kalite.value;
+    sec("[data-birim]").textContent = `Her bölümde ilk ${hesap.dahil} panel ${tl(oran.taban)} veya ${say(oran.jeton)} jeton. Ek panel ${tl(oran.ek)} veya ${say(oran.ekJeton)} jeton.`;
+    for (const el of form.querySelectorAll("[data-jeton-fiyat]")) el.textContent = gecerli ? "◆ " + say(jeton) : "—";
+    const kalan = sec("[data-kalan]");
+    if (kalan) {
+      const fark = Number(hesap.uygun) - jeton;
+      kalan.textContent = !gecerli ? "" : fark < 0 ? say(-fark) + " jeton eksik" : "Ödeme sonrası Studio bakiyen " + say(fark) + " jeton";
+      sec("[data-yukle]").hidden = fark >= 0;
+    }
     sec("[data-kalem]").textContent = gecerli
       ? bolum.value + " bölüm" + (ek ? " + " + ek + " ek panel" : " · Taban ücret") : "Bölüm ve panel sayılarını kontrol et";
     for (const el of form.querySelectorAll("[data-fiyat]")) el.textContent = gecerli ? tl(fiyat) : "—";
@@ -67,8 +79,8 @@
   const indir = sec("[data-indir]");
   indir.hidden = false;
   indir.addEventListener("click", () => {
-    const metin = ["Vertales Studio", baslik.value.trim() || "Adsız proje", tarzAdi(),
-      sec("[data-plan]").textContent + " · " + sec("[data-toplam]").textContent, sec("[data-fiyat]").textContent, "Hikâye", hikaye.value.trim(),
+    const metin = ["Vertales Studio", baslik.value.trim() || "Adsız proje", tarzAdi() + " · " + kalite.value,
+      sec("[data-plan]").textContent + " · " + sec("[data-toplam]").textContent, sec("[data-fiyat]").textContent + " / " + sec("[data-jeton-fiyat]").textContent, "Hikâye", hikaye.value.trim(),
       "Çizim notları", notlar.value.trim()].join("\n\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([metin], { type: "text/plain;charset=utf-8" }));
@@ -81,7 +93,7 @@
   if (sec(".st-uyari[role=alert]")) form.scrollIntoView();
   const giris = sec("[data-giris-link]");
   const anahtar = "vt-studio-taslak";
-  const alanlar = [tarz, bolum, panel, baslik, hikaye, notlar];
+  const alanlar = [tarz, bolum, panel, baslik, hikaye, notlar, kalite, yontem];
   if (giris) {
     form.addEventListener("submit", e => e.preventDefault());
     sec("[data-uyari]").hidden = false;
@@ -106,7 +118,7 @@
       if (kayit && "#taslak-" + kayit.id === location.hash) {
         sessionStorage.removeItem(anahtar);
         if (Date.now() - kayit.zaman < 3600000) {
-          alanlar.forEach((a, i) => { a.value = kayit.veri[i]; });
+          alanlar.forEach((a, i) => { if (kayit.veri[i] != null) a.value = kayit.veri[i]; });
         }
       }
     } catch { /* Depolama kapalıyken de form kullanılabilir. */ }

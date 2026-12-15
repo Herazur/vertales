@@ -1,4 +1,4 @@
-import { TARIFE, studioTutar, studioAcik, studioYolu, studioKaydet, studioCheckout, studioKontrol, studioSiparis } from "../studio-odeme.js";
+import { KALITELER, studioBakiye, studioJetonOde, TARIFE, studioTutar, studioAcik, studioYolu, studioKaydet, studioCheckout, studioKontrol, studioSiparis } from "../studio-odeme.js";
 import { tutarYaz } from "../odeme.js";
 import { html } from "../html.js";
 import { ayniKaynak, bildir, formOku, SURUM, yonlendir } from "../cekirdek.js";
@@ -15,9 +15,9 @@ const DURUM = { yeni: "Talep alındı", incelemede: "İncelemede", yanitlandi: "
 const ARSIV = "/studio/taleplerim";
 const YONETIM = "/yonetim/studio";
 const GIRIS = "/giris?devam=";
-const BASLANGIC = { tarz: "webtoon", bolum: 1, panel: 20 };
+const BASLANGIC = { kalite: "1K", yontem: "kart", tarz: "webtoon", bolum: 1, panel: 20 };
 const fiyat = kurus => (kurus / 100).toLocaleString("tr-TR") + " TL";
-const css = html`<link rel="stylesheet" href="/css/studio.css?v=${SURUM}-2">`;
+const css = html`<link rel="stylesheet" href="/css/studio.css?v=${SURUM}-3">`;
 
 function studioSayfasi(c, ayarlar) {
   c.aktif = "studio";
@@ -40,7 +40,7 @@ function vitrin(c) {
         ${marka}
         <h1>Hikâyeni<br><em>çizgi romana</em><br>dönüştür.</h1>
         <p>Sen hikâyeni anlat, tarzını seç. Vertales ekibi her paneli özenle hazırlayıp kontrol etsin.</p>
-        <div class="st-tarife">${ik("kitap")} <span>${!studioAcik(c) && html`<small>Örnek fiyatlar</small>`}İlk ${TARIFE.dahil} panel <b>${fiyat(TARIFE.taban)}</b> · Ek panel <b>${fiyat(TARIFE.ek)}</b></span></div>
+        <div class="st-tarife">${ik("kitap")} <span>${!studioAcik(c) && html`<small>Örnek fiyatlar</small>`}1K · İlk ${TARIFE.dahil} panel <b>${fiyat(TARIFE.taban)}</b> veya <b>◆ ${TARIFE.jeton}</b></span></div>
         <div class="st-eylemler">
           <a class="st-btn st-ana" href="#proje">Projeye başla ${ok}</a>
           <button class="st-btn st-ornek-ac" type="button" data-ornek hidden>${ik("oku")} Örneği incele</button>
@@ -85,7 +85,12 @@ function miktar(ad, etiket, deger, maks) {
   </div>`;
 }
 
-function plan(c, d, hata) {
+const jetonYaz = n => n.toLocaleString("tr-TR") + " jeton";
+
+function plan(c, d, hata, uygun) {
+  const toplam = studioTutar(d.bolum, d.panel, d.kalite);
+  const jeton = studioTutar(d.bolum, d.panel, d.kalite, "jeton");
+  const kalite = KALITELER[d.kalite];
   const giris = Boolean(c.kullanici);
   return html`<form id="proje" class="st-ic st-form" action="/studio" method="post" autocomplete="off">
     ${hata && html`<p class="st-uyari" role="alert">${hata}</p>`}
@@ -106,13 +111,21 @@ function plan(c, d, hata) {
     <div class="st-yerlesim">
       <div>
         <h2><span>02</span> Bölümlerini planla</h2>
-        <p>Her bölümde ilk ${TARIFE.dahil} panel ${fiyat(TARIFE.taban)}. Sonraki her panel ${fiyat(TARIFE.ek)}. Tüm çizim tarzlarında aynı fiyat geçerli.</p>
+        <fieldset class="st-kalite">
+          <legend>Görsel kalitesi</legend>
+          ${Object.entries(KALITELER).map(([kod, k]) => html`<label>
+            <input type="radio" class="sr" name="kalite" value="${kod}" ${kod === d.kalite ? "checked" : ""}
+              data-taban="${k.taban}" data-ek="${k.ek}" data-jeton="${k.jeton}" data-ek-jeton="${k.ekJeton}">
+            <strong>${kod}</strong><small>${k.ad}</small>
+          </label>`)}
+        </fieldset>
+        <p class="st-birim" data-birim>Her bölümde ilk 20 panel ${fiyat(kalite.taban)} veya ${jetonYaz(kalite.jeton)}. Ek panel ${fiyat(kalite.ek)} veya ${jetonYaz(kalite.ekJeton)}.</p>
         <div class="st-olcu">
           ${miktar("bolum", "Bölüm sayısı", d.bolum, 100)}
           ${miktar("panel", "Bölüm başına panel", d.panel, 200)}
         </div>
-        <div class="st-hesap" data-dahil="${TARIFE.dahil}" data-taban="${TARIFE.taban}" data-ek="${TARIFE.ek}">
-          <span data-kalem></span><strong data-fiyat>${fiyat(studioTutar(d.bolum, d.panel))}</strong>
+        <div class="st-hesap" data-dahil="${TARIFE.dahil}" data-uygun="${uygun}">
+          <span data-kalem></span><strong data-fiyat>${fiyat(toplam)}</strong><strong class="st-altin" data-jeton-fiyat>◆ ${jeton.toLocaleString("tr")}</strong>
         </div>
         <h2 id="hikaye"><span>03</span> Hikâyeni anlat</h2>
         <label class="st-alan">Proje adı
@@ -129,12 +142,30 @@ function plan(c, d, hata) {
       <aside class="st-ozet">
         <h3>Proje özeti</h3>
         <dl aria-live="polite">
-          <div><dt>Çizim tarzı</dt><dd data-tur>${TARZ[d.tarz][0]}</dd></div>
+          <div><dt>Çizim tarzı</dt><dd><span data-tur>${TARZ[d.tarz][0]}</span> · <span data-coz>${d.kalite}</span></dd></div>
           <div><dt>Bölüm planı</dt><dd data-plan>${d.bolum} × ${d.panel} panel</dd></div>
           <div><dt>Toplam panel</dt><dd data-toplam>${d.bolum * d.panel} panel</dd></div>
-          <div><dt>${studioAcik(c) ? "Toplam tutar" : "Örnek toplam"}</dt><dd data-fiyat>${fiyat(studioTutar(d.bolum, d.panel))}</dd></div>
         </dl>
-        <p>Stripe ödemeni doğruladığında talebin ekibe ulaşır. Yapay zekâ desteğiyle hazırlanan her paneli teslimden önce kontrol ederiz.</p>
+        <fieldset class="st-yontem">
+          <legend>Ödeme yöntemini seç</legend>
+          <label>
+            <input type="radio" name="yontem" value="kart" ${d.yontem === "kart" ? "checked" : ""}>
+            <span>Kart ile öde<small>Stripe</small></span>
+            <b data-fiyat>${fiyat(toplam)}</b>
+          </label>
+          <label>
+            <input type="radio" name="yontem" value="jeton" ${d.yontem === "jeton" ? "checked" : ""}>
+            <span>Jeton ile öde<small>Vertales cüzdanı</small></span>
+            <b class="st-altin" data-jeton-fiyat>◆ ${jeton.toLocaleString("tr")}</b>
+          </label>
+        </fieldset>
+        ${giris && html`<div class="st-cuzdan">
+          <span>Toplam bakiye <b>◆ ${(c.bakiye ?? uygun).toLocaleString("tr")}</b></span>
+          <span>Studio bakiyesi <b>◆ ${uygun.toLocaleString("tr")}</b></span>
+          <small data-kalan>${uygun >= jeton ? "Ödeme sonrası Studio bakiyen " + jetonYaz(uygun-jeton) : jetonYaz(jeton-uygun) + " eksik"}</small>
+          <a class="st-link" data-yukle href="/jeton?devam=%2Fstudio" target="_blank" rel="noopener">Jeton yükle ${ik("sag")}</a>
+        </div>`}
+        <small>Studio’da satın aldığın jetonları ve satın alma bonuslarını kullanabilirsin. Ücretsiz ödüller okumada geçerlidir.</small>
         ${!studioAcik(c) ? html`<p class="st-uyari">Fiyatlar örnektir. Satış açılana kadar projeni planlayabilir ve taslağını indirebilirsin.</p>`
         : giris ? html`<input type="hidden" name="istek" value="${d.istek}">
           <button type="submit" class="st-btn st-ana">Siparişi incele ${ok}</button>`
@@ -150,20 +181,22 @@ function plan(c, d, hata) {
 
 const SORULAR = [
   ["Hikâyem nasıl çizilecek?", "Ekibimiz hikâyeni sahnelere ayırır ve çizimleri yapay zekâ desteğiyle hazırlar. Her paneli karakterlerin tutarlılığı, çizim ve anlatım açısından kontrol ederiz. Sadece son hâlini teslim ederiz."],
+  ["Jeton bakiyemin tamamını kullanabilir miyim?", "Satın aldığın jetonlar ve paketle verilen bonuslar Studio’da geçerlidir. Günlük giriş, davet ve diğer ücretsiz jetonlar okuma içindir. Okurken önce mevcut ücretsiz jetonların kullanılır."],
   ["Fiyat nasıl belirlenir?", "Her bölüm için taban ücret ve varsa ek panel ücretleri toplanır. Ödemeden önce toplam tutarı görürsün. Ödeme onaylanınca projen Taleplerim bölümünde görünür."],
   ["Hikâyem Vertales’te yayımlanır mı?", "Talebini yalnızca sen ve Vertales yönetimi görebilir. Satın alma işlemi yayın izni vermez."]
 ];
 
 export const anasayfa = c => projeSayfasi(c);
 
-function projeSayfasi(c, d = {}, hata = "") {
+async function projeSayfasi(c, d = {}, hata = "") {
+  const uygun = await studioBakiye(c);
   const veri = { ...BASLANGIC, ...d, istek: d.istek || crypto.randomUUID() };
   return studioSayfasi(c, {
     baslik: "Vertales Studio", aciklama: "Hikâyeni webtoon, manga veya çizgi romana dönüştür. Çizim tarzını seç, bölümlerini planla ve toplam fiyatı gör.",
     durum: hata ? 400 : 200, kanonik: "/studio", robots: hata ? "noindex" : "",
-    ekBas: html`${css}<link rel="preload" href="/studio/galata.webp" as="image"><script src="/js/studio.js?v=${SURUM}-2" defer></script>`,
+    ekBas: html`${css}<link rel="preload" href="/studio/galata.webp" as="image"><script src="/js/studio.js?v=${SURUM}-3" defer></script>`,
     govde: html`<div class="st">
-      ${vitrin(c)} ${plan(c, veri, hata)}
+      ${vitrin(c)} ${plan(c, veri, hata, uygun)}
       <section class="st-ic st-sss">
         <h2>Sık sorulan sorular</h2>
         ${SORULAR.map(([soru, yanit]) => html`<details><summary>${soru} ${ik("arti")}</summary><p>${yanit}</p></details>`)}
@@ -185,11 +218,11 @@ export async function talepOlustur(c) {
   if (Number(c.istek.headers.get("content-length")) > 256 * 1024) return hataSayfasi(c, 413);
   const f = await formOku(c);
   const d = {
-    tarz: alan(f, "tarz"), bolum: sayi(f, "bolum", 100), panel: sayi(f, "panel", 200),
+    kalite: alan(f, "kalite"), yontem: alan(f, "yontem"), tarz: alan(f, "tarz"), bolum: sayi(f, "bolum", 100), panel: sayi(f, "panel", 200),
     baslik: alan(f, "baslik"), hikaye: alan(f, "hikaye").replace(/\r\n/g, "\n"),
     notlar: alan(f, "notlar").replace(/\r\n/g, "\n"), istek: alan(f, "istek")
   };
-  if (!Object.hasOwn(TARZ, d.tarz) || !d.bolum || !d.panel ||
+  if (!Object.hasOwn(KALITELER, d.kalite) || !["kart","jeton"].includes(d.yontem) || !Object.hasOwn(TARZ, d.tarz) || !d.bolum || !d.panel ||
       !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(d.istek)) {
     return projeSayfasi(c, { baslik: d.baslik, hikaye: d.hikaye, notlar: d.notlar }, "Çizim tarzını ve bölüm planını kontrol et.");
   }
@@ -202,13 +235,18 @@ export async function talepOlustur(c) {
   if (alan(f, "onay") !== "1" || alan(f, "sozlesme") !== "1") {
     return siparisiIncele(c, d, "Ödemeye geçmeden önce iki onayı da işaretle.");
   }
-  if (alan(f, "tutar") !== String(studioTutar(d.bolum, d.panel))) {
+  if (alan(f, "tutar") !== String(studioTutar(d.bolum, d.panel, d.kalite, d.yontem))) {
     return siparisiIncele(c, d, "Sipariş tutarı değişti. Güncel tutarı kontrol et.");
+  }
+  if (d.yontem === "jeton") {
+    const id = await studioJetonOde(c, d);
+    if (!id) return siparisiIncele(c, d, "Studio bakiyen yetersiz. Jeton yükleyebilir veya kartla ödeyebilirsin.");
+    return yonlendir(c, studioYolu(id));
   }
   const s = await studioKaydet(c, d);
   if (!s) return siparisiIncele(c, d, "Kısa sürede çok sayıda ödeme denemesi yapıldı. Biraz sonra tekrar dene.");
   if (s.durum !== "bekliyor") return yonlendir(c, studioYolu(s.id));
-  if (s.taslak !== JSON.stringify(d) || s.tutar !== studioTutar(d.bolum, d.panel)) {
+  if (s.taslak !== JSON.stringify(d) || s.tutar !== studioTutar(d.bolum, d.panel, d.kalite, d.yontem)) {
     return siparisiIncele(c, { ...d, istek: crypto.randomUUID() }, "Önceki ödeme denemenden sonra proje değişti. Lütfen yeniden incele.");
   }
   try {
@@ -225,8 +263,14 @@ function checkoutAdresi(url) {
   return typeof url === "string" && url.startsWith("https://checkout.stripe.com/");
 }
 
-function siparisiIncele(c, d, hata = "") {
-  const toplam = studioTutar(d.bolum, d.panel);
+async function siparisiIncele(c, d, hata = "") {
+  const k = KALITELER[d.kalite];
+  const jeton = d.yontem === "jeton";
+  const uygun = jeton ? await studioBakiye(c) : 0;
+  const yaz = jeton ? jetonYaz : fiyat;
+  const taban = jeton ? k.jeton : k.taban;
+  const ekBirim = jeton ? k.ekJeton : k.ek;
+  const toplam = studioTutar(d.bolum, d.panel, d.kalite, d.yontem);
   const ek = d.bolum * Math.max(0, d.panel - TARIFE.dahil);
   return studioSayfasi(c, {
     baslik: "Siparişi incele", durum: hata && c.istek.method === "POST" ? 400 : 200,
@@ -236,15 +280,16 @@ function siparisiIncele(c, d, hata = "") {
       ${hata && html`<p class="st-uyari" role="alert">${hata}</p>`}
       <section class="st-talep st-kontrol">
         <h2>${d.baslik}</h2>
-        <p>${TARZ[d.tarz][0]} · ${d.bolum} bölüm × ${d.panel} panel · Toplam ${d.bolum * d.panel} panel</p>
+        <p>${TARZ[d.tarz][0]} · ${d.kalite} ${k.ad} · ${d.bolum} bölüm × ${d.panel} panel · Toplam ${d.bolum * d.panel} panel</p>
         <details><summary>Hikâye ve çizim notları ${ik("arti")}</summary><p>${d.hikaye}</p><p>${d.notlar}</p></details>
-        <div class="st-satir"><span>${d.bolum} bölüm × ${fiyat(TARIFE.taban)}</span><b>${fiyat(d.bolum * TARIFE.taban)}</b></div>
-        ${ek > 0 && html`<div class="st-satir"><span>${ek} ek panel × ${fiyat(TARIFE.ek)}</span><b>${fiyat(ek * TARIFE.ek)}</b></div>`}
-        <div class="st-satir st-odenecek"><span>Ödenecek toplam</span><b>${tutarYaz(toplam)}</b></div>
+        <div class="st-satir"><span>${d.bolum} bölüm × ${yaz(taban)}</span><b>${yaz(d.bolum * taban)}</b></div>
+        ${ek > 0 && html`<div class="st-satir"><span>${ek} ek panel × ${yaz(ekBirim)}</span><b>${yaz(ek * ekBirim)}</b></div>`}
+        <div class="st-satir st-odenecek"><span>${jeton ? "Vertales cüzdanı" : "Kart ile ödeme"}</span><b>${jeton ? jetonYaz(toplam) : tutarYaz(toplam)}</b></div>
+        ${jeton && html`<p>Studio bakiyen ${jetonYaz(uygun)}. ${uygun >= toplam ? "Ödeme sonrası " + jetonYaz(uygun - toplam) + " kalır." : jetonYaz(toplam - uygun) + " eksik."}</p>`}
         <details>
           <summary>Ön bilgilendirme ve hizmet koşulları ${ik("arti")}</summary>
           <p>Hizmeti ${c.env.YASAL_UNVAN} sunar. ${c.env.YASAL_ADRES} · ${c.env.ILETISIM_EPOSTA}</p>
-          <p>Sipariş, ${c.kullanici.eposta} hesabı için yukarıdaki kapsamda dijital hikâye uyarlamasını içerir. Gösterilen tutar vergiler dahil tek seferlik toplam bedeldir. Stripe ödemeyi doğrulayınca talebin ekibe iletilir.</p>
+          <p>Sipariş, ${c.kullanici.eposta} hesabı için yukarıdaki kapsamda dijital hikâye uyarlamasını içerir. ${jeton ? "Onayladığında gösterilen jeton tutarı cüzdanından tek seferde düşülür." : "Gösterilen tutar vergiler dahil tek seferlik toplam bedeldir."} Ödeme onaylandığında talebin ekibe iletilir.</p>
           <p>Çizimler yapay zekâ desteğiyle hazırlanır. Ekibimiz her paneli kontrol eder ve teslim bilgilerini Taleplerim üzerinden paylaşır. Sipariş yayın izni içermez.</p>
           <p>İptal, cayma, iade ve diğer taleplerin için sipariş bilgilerinle ${c.env.ILETISIM_EPOSTA} adresine yazabilirsin. Yasal tüketici hakların saklıdır.</p>
         </details>
@@ -254,10 +299,12 @@ function siparisiIncele(c, d, hata = "") {
           <label class="st-onay"><input name="onay" type="checkbox" value="1" required>Hikâyeyi uyarlama hakkına sahibim. Ödeme onaylanınca projemin Vertales ekibine iletilmesini kabul ediyorum.</label>
           <label class="st-onay"><input name="sozlesme" type="checkbox" value="1" required>Ön bilgilendirmeyi ve hizmet koşullarını okudum, kabul ediyorum.</label>
           <div class="st-eylemler">
-            <button class="st-btn st-ana" name="asama" value="ode">${ik("kilit")} ${fiyat(toplam)} öde</button>
+            ${jeton && uygun < toplam ? html`<a class="st-btn st-ana" target="_blank" rel="noopener" href="/jeton?devam=%2Fstudio">Jeton yükle</a>
+              <button class="st-btn" name="asama" value="yenile" formnovalidate>Bakiyeyi yenile</button>`
+              : html`<button class="st-btn st-ana" name="asama" value="ode">${ik("kilit")} ${yaz(toplam)} öde</button>`}
             <button class="st-btn" name="asama" value="duzenle" formaction="/studio#proje" formnovalidate>Projeyi düzenle</button>
           </div>
-          <small>${c.gelistirme ? "Test modu · " : ""}Kart bilgilerini yalnızca Stripe ödeme sayfasına girersin.</small>
+          <small>${c.gelistirme ? "Test modu · " : ""}${jeton ? "Bu işlemde kartından ücret alınmaz." : "Kart bilgilerini yalnızca Stripe ödeme sayfasına girersin."}</small>
         </form>
       </section>
     </div></div>`
@@ -280,7 +327,7 @@ export async function odemeDurumu(c, { id }) {
     return yonlendir(c, ARSIV);
   }
   const devam = studioAcik(c) && s.durum === "bekliyor" && o?.status === "open" && checkoutAdresi(o.url);
-  const taslak = s.taslak && JSON.parse(s.taslak);
+  const taslak = s.taslak && { ...JSON.parse(s.taslak), kalite: s.kalite, yontem: s.yontem };
   const bitti = s.durum === "iptal" || (!s.oturum && Date.now()-s.olusturma > 25 * 60000);
   if (taslak && (bitti || !s.oturum)) {
     return siparisiIncele(c, bitti ? { ...taslak, istek: crypto.randomUUID() } : taslak,
@@ -320,7 +367,7 @@ function talepKarti(t, yonetim) {
     </div>
     <h2>${t.baslik}</h2>
     <p>${TARZ[t.tarz][0]} · ${t.bolum} bölüm × ${t.panel} panel · Toplam ${t.bolum * t.panel} panel</p>
-    ${t.tutar && html`<div class="st-tarife">${ik("kilit")} ${fiyat(t.tutar)} · ${t.odeme_durumu === "odendi" ? "Ödendi" : t.odeme_durumu === "iade" ? "İade edildi" : "Ödemeye itiraz edildi"} ${t.test ? "· Test" : ""}</div>`}
+    ${t.tutar && html`<div class="st-tarife">${ik("kilit")} ${t.kalite} · ${t.yontem === "jeton" ? jetonYaz(t.jeton) : fiyat(t.tutar)} · ${t.odeme_durumu === "odendi" ? "Ödendi" : t.odeme_durumu === "iade" ? "İade edildi" : "Ödemeye itiraz edildi"} ${t.test ? "· Test" : ""}</div>`}
     ${t.yanit && html`<div class="st-yanit"><b>Studio yanıtı</b><p>${t.yanit}</p></div>`}
     <details>
       <summary>Hikâye ve çizim notları ${ik("arti")}</summary>
@@ -355,7 +402,7 @@ async function liste(c, yonetim) {
   const filtre = yonetim && Object.hasOwn(DURUM, c.sorgu.get("durum")) ? c.sorgu.get("durum") : "";
   const kosul = yonetim ? (filtre ? "WHERE t.durum=?" : "") : "WHERE t.kullanici_id=?";
   const args = yonetim ? (filtre ? [filtre] : []) : [c.kullanici.id];
-  const { results } = await c.env.DB.prepare(`SELECT t.*, k.ad, s.tutar, s.test, s.durum AS odeme_durumu FROM studio_talepler t
+  const { results } = await c.env.DB.prepare(`SELECT t.*, k.ad, s.tutar, s.test, s.jeton, s.yontem, s.kalite, s.durum AS odeme_durumu FROM studio_talepler t
     LEFT JOIN studio_siparisler s ON s.kullanici_id=t.kullanici_id AND s.istek=t.istek
     JOIN kullanicilar k ON t.kullanici_id=k.id ${kosul} ORDER BY t.id DESC LIMIT 11 OFFSET ?`)
     .bind(...args, (sayfaNo - 1) * 10).all();

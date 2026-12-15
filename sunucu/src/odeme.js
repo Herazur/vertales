@@ -3,7 +3,7 @@
 
 export const PARA_BIRIMI = "try";
 // Ön bilgilendirme ve mesafeli satış metninin sürümü. Metin değişince güncelle; her sipariş onaylanan sürümü saklar.
-export const SATIS_METNI_SURUM = "2026-12-11";
+export const SATIS_METNI_SURUM = "2026-12-15";
 
 // Fiyatlar vergiler dahil son fiyattır. Stripe işlem başına sabit ücret de aldığı için küçük paketlerde kesinti oranı yüksektir.
 export const PAKETLER = [

@@ -64,6 +64,7 @@ export const bolumUrl = (s, b) => `/seri/${s.slug}/${b.no}`;
 
 const HAREKET_ADLARI = { satin_alma: "Satın alma", kilit: "Bölüm açma", bonus: "Hediye jeton", iade: "İade", duzeltme: "Bakiye düzeltmesi" };
 export function hareketAdi(h) {
+  if (h.neden === "duzeltme" && h.referans?.startsWith("studio:")) return "Vertales Studio · Üretim";
   if(h.neden==='satin_alma'||h.neden==='iade')return (h.platform==='ios'?'App Store':h.platform==='android'?'Google Play':'Web')+' · '+(h.neden==='iade'?'İade':'Jeton satın alımı');
   if(h.referans?.startsWith('promo:'))return 'Kampanya';
   if (h.neden === "bonus") {

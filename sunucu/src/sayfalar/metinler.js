@@ -29,7 +29,7 @@ export function mesafeliSozlesme(c, { paket = null, eposta = "" } = {}) {
     <p><b>Satıcı:</b> ${sunan(c.env)}. E-posta: <a class="vurgu" href="mailto:${posta}">${posta}</a></p>
     <p><b>Alıcı:</b> ${eposta ? `${eposta} e-posta adresiyle kayıtlı ${site} kullanıcısı.` : `${site} üzerinde hesabıyla jeton satın alan kullanıcı.`}</p>
     <h2>2. Konu</h2>
-    <p>Bu sözleşmenin konusu, alıcının ${site} üzerindeki dijital içeriğe (erken erişimdeki ve jetonla açılan bölümler) erişmek için kullandığı jetonların satışıdır. Jeton bir ödeme aracı ya da elektronik para değildir; yalnızca ${site} içinde bölüm açmak için kullanılır.</p>
+    <p>Bu sözleşme, ${site} içinde kullanılabilen jetonların satışını kapsar. Jetonlar bölüm açmada kullanılabilir. Satın alınan jetonlar ve satın alma sırasında verilen bonuslar ayrıca Vertales Studio hizmetlerinde geçerlidir. Ücretsiz ödüller Studio’da kullanılamaz. Jetonlar elektronik para değildir.</p>
     <h2>3. Ürün ve fiyat</h2>
     ${paket
       ? html`<p>${paketAdi(paket)}. Toplam bedel: <b>${tutarYaz(paket.tutar)}</b>, vergiler dahil. Başka bir ücret alınmaz.</p>`
