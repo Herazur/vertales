@@ -101,19 +101,11 @@
 .pv-paylas input { accent-color: var(--accent); }
 .pv-paylas small { font-weight: 500; }
 .pv-unvan { display: inline-block; margin: 0 4px; padding: 3px 7px; font-size: 11px; line-height: 1.4; border-radius: 9px; font-weight: 750; color: #ffe29b; background: #43301a; }
-.pv-final > .pv-halka { filter: drop-shadow(0 0 3px #ffd57999); }
-/* Işıklar portrenin ve çerçeve motiflerinin arkasında kalsın. */
-.pv-final::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: repeating-conic-gradient(from -24deg, transparent, #ffbf4855 32deg, #ffd671 55deg,
-    #fffbe4 60deg, transparent 63deg 180deg);
-  mask: radial-gradient(circle closest-side, transparent 82%, #000 88% 90%, transparent 97%);
-}
 @media (prefers-reduced-motion: no-preference) {
-  .pv-final::before { animation: pv-parilti 6s linear infinite; }
-  .pv-kutu[data-kilit="1"] .pv-final::before { animation: none; }
+  .pv-final > .pv-halka { animation: pv-parilti 3s ease-in-out infinite alternate; }
+  .pv-kutu[data-kilit="1"] .pv-final > .pv-halka { animation: none; }
 }
-@keyframes pv-parilti { to { transform: rotate(1turn); } }
+@keyframes pv-parilti { from { filter: brightness(1); } to { filter: brightness(1.18); } }
 @media (max-width: 700px) {
   .pv-editor .pv-cerceve { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .pv-ilerleme { padding: 10px 12px; }

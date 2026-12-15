@@ -12,7 +12,6 @@ import type { Session } from './model';
 import type { Remote, Collection, Prize } from './sync';
 import { useNav } from './navigation';
 import { LockKeyhole } from 'lucide-react-native';
-import Svg, { Path } from 'react-native-svg';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming, Easing, cancelAnimation, useReducedMotion } from 'react-native-reanimated';
 
 type Look = { karakter: string; cerceve: string; avatar: string; yorumStili?: boolean };
@@ -24,24 +23,16 @@ const looks = (cloud?: Remote): Look => ({
   yorumStili: cloud?.ayar.yorumStili ?? !(cloud?.ayar.karakter || cloud?.ayar.cerceve),
 });
 
-function Sparkles({ size }: { size: number }) {
-  const angle = useSharedValue(0);
+function FinalFrame({ children }: { children: React.ReactNode }) {
+  const brightness = useSharedValue(1);
   const reduced = useReducedMotion();
   React.useEffect(() => {
-    if (!reduced) angle.set(withRepeat(withTiming(360, { duration: 6000, easing: Easing.linear }), -1));
-    return () => cancelAnimation(angle);
-  }, [angle, reduced]);
-  const motion = useAnimatedStyle(() => ({ transform: [{ rotate: angle.get() + 'deg' }] }));
-  return (
-    <Animated.View pointerEvents="none" style={[motion, { position: 'absolute', width: size, height: size }]}>
-      <Svg width={size} height={size} viewBox="0 0 128 128">
-        {[0, 180].map(deg => (
-          <Path key={deg} transform={`rotate(${deg} 64 64)`} fill="#ffdc80"
-            d="M42 12 Q72 -2 98 17 L100 12 L101 18 L107 21 L100 22 L98 28 L96 22 Q74 4 42 12Z" />
-        ))}
-      </Svg>
-    </Animated.View>
-  );
+    if (reduced) return;
+    brightness.set(withRepeat(withTiming(1.18, { duration: 3000, easing: Easing.inOut(Easing.ease) }), -1, true));
+    return () => cancelAnimation(brightness);
+  }, [brightness, reduced]);
+  const style = useAnimatedStyle(() => ({ filter: [{ brightness: brightness.get() }] }));
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute' }, style]}>{children}</Animated.View>;
 }
 
 function asset(id: string, frame = false) {
@@ -51,13 +42,15 @@ function asset(id: string, frame = false) {
   return base + key + (frame ? '.svg' : '.webp');
 }
 
-export function Portrait({ look, name, size, local }: {
-  look: Look; name: string; size: number; local?: string;
+export function Portrait({ look, name, size, local, animate = true }: {
+  look: Look; name: string; size: number; local?: string; animate?: boolean;
 }) {
   const d = size * 0.8;
   const { karakter, cerceve, avatar } = look;
   const photo = avatar.startsWith('data:image/jpeg;') ? avatar : !avatar ? local : undefined;
   const src = karakter ? asset(karakter) : photo;
+  const frame = cerceve && <Image source={asset(cerceve, true)} contentFit="contain"
+    style={{ width: size, height: size }} />;
   return (
     <View style={[u.center, { width: size, height: size }]}>
       <View style={[u.center, { width: d, height: d, borderRadius: d / 2, backgroundColor: '#493369', overflow: 'hidden' }]}>
@@ -68,9 +61,9 @@ export function Portrait({ look, name, size, local }: {
           <T size={Math.round(d * 0.44)} heavy>{avatar || name.charAt(0).toLocaleUpperCase('tr')}</T>
         )}
       </View>
-      {cerceve.startsWith('final-') && <Sparkles size={size} />}
-      {!!cerceve && <Image source={asset(cerceve, true)} contentFit="contain"
-        style={{ position: 'absolute', width: size, height: size }} />}
+      {!!cerceve && (animate && cerceve.startsWith('final-')
+        ? <FinalFrame>{frame}</FinalFrame>
+        : <View style={{ position: 'absolute' }}>{frame}</View>)}
     </View>
   );
 }
@@ -201,7 +194,7 @@ export function ProfileStyle({ owner, name }: { owner: Session; name: string }) 
                   style={[u.center, { width: '31%', minWidth: 70, paddingVertical: 6, borderRadius: 14,
                     borderColor: active ? C.accent : C.line, borderWidth: 1, backgroundColor: active ? '#352650' : C.bg }]}>
                   <View style={{ opacity: k.acik || active ? 1 : .55 }}>
-                  <Portrait name={name} size={70} local={local}
+                  <Portrait name={name} size={70} local={local} animate={k.acik}
                     look={page === 0 ? { karakter: k.id, cerceve: '', avatar: '' } : { ...look, cerceve: k.id }} />
                   </View>
                   {!k.acik && <View style={{ position: 'absolute', right: 3, top: 3, borderRadius: 10, padding: 3, backgroundColor: C.panel }}>
