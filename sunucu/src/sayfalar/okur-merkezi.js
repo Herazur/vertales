@@ -1,3 +1,4 @@
+import { creatorErisim } from "../creator-erisim.js";
 import { html } from "../html.js";
 import { GUN_MS, GUN_KISA, trGun, trGunAnahtari, tarihKisa, tarihUzun } from "../yardimci.js";
 import { seriHesapla } from "../oduller.js";
@@ -36,7 +37,7 @@ export async function okumaOzeti(c, zaman) {
 export async function devamBilgisi(c, zaman) {
   const db = c.env.DB, id = c.kullanici.id;
   const alanlar = `b.no,b.erisim,b.fiyat,b.serbest,b.yayin,
-    EXISTS(SELECT 1 FROM kilitler k WHERE k.kullanici_id=?1 AND k.bolum_id=b.id) acildi`;
+    (EXISTS(SELECT 1 FROM kilitler k WHERE k.kullanici_id=?1 AND k.bolum_id=b.id) OR ${creatorErisim("b.id","?1","?2")}) acildi`;
   const yayin = "b.durum='yayinda' AND b.yayin<=?2 AND b.sayfa_sayisi>0";
   const son = await db.prepare(`SELECT s.id,s.ad,s.slug,s.renk,s.kapak,i.konum,${alanlar}
     FROM ilerleme i JOIN bolumler b ON b.id=i.bolum_id JOIN seriler s ON s.id=b.seri_id

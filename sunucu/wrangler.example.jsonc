@@ -13,7 +13,9 @@
     { "binding": "DB", "database_name": "vertales-db", "database_id": "", "migrations_dir": "migrations" }
   ],
   "r2_buckets": [
-    { "binding": "MEDYA", "bucket_name": "vertales-medya" }
+    { "binding": "MEDYA", "bucket_name": "vertales-medya" },
+    // Yalnızca Worker üzerinden erişilen özel depolama. Herkese açık alan adı bağlama.
+    { "binding": "CREATOR", "bucket_name": "vertales-creator-private" }
   ],
 
   // Şifre sıfırlama e-postaları için. vertales.com Cloudflare'e taşınıp

@@ -41,6 +41,7 @@ function ustBar(c) {
               <div class="acilir-bas"><b>${k.ad}</b><span>${k.eposta}</span></div>
               <a href="/kitaplik">${ik("kitap")}Kitaplığım</a>
               ${c.ozellik.jeton ? html`<a href="/jeton">${ik("elmas")}Jetonlarım</a>` : ""}
+              <a href="/creator">${ik("kitap")}Üretici paneli</a>
               <a href="/studio/taleplerim">${ik("duzenle")}Studio taleplerim</a>
               <a href="/okur">${ik("oku")}Okur Merkezi</a><a href="/hesap">${ik("kullanici")}Hesabım</a>
               ${yonetebilir ? html`<a href="/yonetim">${ik("ayar")}Yönetim paneli</a>` : ""}
@@ -64,6 +65,7 @@ function altBilgi(c) {
         ${c.ozellik.dikeyDizi ? html`<li><a href="/diziler">Dikey diziler</a></li>` : ""}
       </ul></div>
       <div><h4>${ad}</h4><ul>
+        <li><a href="/creator">Creator Program</a></li>
         <li><a href="/studio">Vertales Studio</a></li>
         <li><a href="/sayfa/hakkimizda">Hakkımızda</a></li>
         <li><a href="${c.ozellik.yaratici ? "/yaratici-ol" : "/sayfa/yaraticilar"}">Yaratıcılar için</a></li>

@@ -10,6 +10,8 @@ import { bakiye } from "./veri.js";
 import { hataSayfasi } from "./sayfalar/kabuk.js";
 import { FANTASTIK_WEBTOON_YOLU } from "./sayfalar/bilesenler.js";
 import { studioBekleyenleriKontrolEt } from "./studio-odeme.js";
+import * as Creator from "./sayfalar/creator.js";
+import { yeni as creatorYeni, islem as creatorIslem, panelOku, creatorTemizle } from "./creator.js";
 import * as Studio from "./sayfalar/studio.js";
 import { jetonSayfasi } from "./sayfalar/jeton.js";
 import { kitaplik } from "./sayfalar/kitaplik.js";
@@ -71,6 +73,12 @@ r.get("/davet/:kod", davetBaglantisi);
 r.post("/api/bildirim", pushTercihi);
 r.get("/bildirim-onay", postaOnay);
 r.post("/bildirim/eposta", postaTercihi);
+r.get("/creator", Creator.panel);
+r.get("/yonetim/creator", Y.korumali(Creator.yonetim, { yalnizYonetici: true }));
+r.post("/creator", creatorYeni);
+r.get("/creator/panel/:id", panelOku);
+r.get("/creator/:id", Creator.detay);
+r.post("/creator/:id", creatorIslem);
 r.get("/studio", Studio.anasayfa);
 r.post("/studio", Studio.talepOlustur);
 r.get("/studio/odeme/:id", Studio.odemeDurumu);
@@ -178,7 +186,7 @@ async function baglamOlustur(istek, env, ctx) {
     if(!mobil)c.avatar=(await env.DB.prepare("SELECT avatar FROM okur_ayar WHERE okur=?").bind(id).first())?.avatar;
   }
   if (mobil) return c;
-  if (c.kullanici && c.ozellik.jeton && istek.method === "GET") {
+  if (c.kullanici && c.ozellik.jeton && istek.method === "GET" && !url.pathname.startsWith("/creator/panel/")) {
     const zaman = Date.now();
     if (c.kullanici.son_damga !== trGunAnahtari(zaman) && !url.pathname.startsWith("/yonetim") &&
         !url.pathname.startsWith("/api/") && !url.pathname.startsWith("/giris") && !istek.headers.get("sec-purpose")?.includes("prefetch")) {
@@ -204,6 +212,7 @@ async function temizle(env) {
     env.DB.prepare("DELETE FROM google_islemleri WHERE bitis < ?").bind(simdi),
     env.DB.prepare("DELETE FROM discord_site_hatalari WHERE zaman < ?").bind(simdi - 7 * 864e5)
   ]);
+  await creatorTemizle(env);
 }
 
 export default {

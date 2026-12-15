@@ -1,3 +1,4 @@
+import { creatorErisim } from "./creator-erisim.js";
 // R2'deki görselleri sunma ve yükleme.
 import { cerezleriOku, ozellikler } from "./cekirdek.js";
 import { erisimDurumu } from "./erisim.js";
@@ -63,6 +64,16 @@ export async function medyaSun(istek, env, ctx, anahtar) {
   const bolumGorseli = BOLUM_GORSELI.exec(anahtar);
   const dilim = bolumGorseli && !/^kucuk-/i.test(bolumGorseli[2]);
   if (dilim && !(await dilimOkunabilir(istek, env, anahtar, bolumGorseli))) return gorselBulunamadi();
+  const es = dilim && /^\d{3}-creator-([a-f0-9-]+\.(?:png|jpg))$/.exec(bolumGorseli[2]);
+  if (es) {
+    const dosya = await env.CREATOR.get(es[1]);
+    if (!dosya) return gorselBulunamadi();
+    return new Response(istek.method === "HEAD" ? null : dosya.body, { headers: {
+      "content-type": es[1].endsWith(".png") ? "image/png" : "image/jpeg",
+      "cache-control":"private, no-store", "x-content-type-options":"nosniff",
+      "cross-origin-resource-policy":"same-origin", "vary":"Cookie, Authorization"
+    } });
+  }
   // Eski kapak URL'lerini önceki sürümün paylaşılan önbelleğinden sunma.
   const webp = !bolumGorseli && istek.method === "GET" && istek.headers.get("accept")?.includes("image/webp");
   const onbellek = !dilim && istek.method === "GET" ? await caches.open(webp ? "vertales-kapak-webp" : "vertales-medya-v2") : null;
@@ -103,7 +114,7 @@ async function dilimOkunabilir(istek, env, anahtar, [, bolumId, dosya]) {
   const jeton = mobilOturum(istek) || webOturum(cerezleriOku(istek));
   const ozet = jeton && jeton.length <= 100 ? await sha256Hex(jeton) : null;
   const b = await env.DB.prepare(`SELECT b.durum, b.erisim, b.yayin, b.serbest, b.fiyat,
-      s.durum AS seri_durum, s.bicim, s.sahip_id, k.id AS okur_id, k.rol, l.bolum_id IS NOT NULL AS acildi
+      s.durum AS seri_durum, s.bicim, s.sahip_id, k.id AS okur_id, k.rol, (l.bolum_id IS NOT NULL OR ${creatorErisim("b.id","k.id","?2")}) AS acildi
     FROM bolum_sayfalari p JOIN bolumler b ON b.id = p.bolum_id JOIN seriler s ON s.id = b.seri_id
     LEFT JOIN oturumlar o ON o.kimlik = ?1 AND o.bitis > ?2
     LEFT JOIN kullanicilar k ON k.id = o.kullanici_id

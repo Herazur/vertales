@@ -1,3 +1,4 @@
+import { creatorErisim } from "./creator-erisim.js";
 // Veritabanı sorguları. Sayfalar doğrudan SQL yazmaz, buradaki işlevleri kullanır.
 import { turleriAyir, trGunAnahtari, GUN_MS } from "./yardimci.js";
 
@@ -68,6 +69,7 @@ export async function erkenWebtoonBolumleri(env, simdi, kullaniciId, sinir = 3) 
     WHERE s.bicim = 'webtoon' AND s.durum IN ('devam', 'tamamlandi') AND b.durum = 'yayinda'
       AND b.erisim = 'erken' AND b.fiyat > 0 AND b.sayfa_sayisi > 0 AND b.yayin <= ?1 AND b.serbest > ?1
       AND NOT EXISTS (SELECT 1 FROM kilitler WHERE bolum_id = b.id AND kullanici_id = ?2)
+      AND NOT ${creatorErisim("b.id","?2","?1")}
     ORDER BY b.serbest, b.no, b.id LIMIT ?3`).bind(simdi, kullaniciId ?? null, sinir).all();
   return results;
 }
@@ -128,8 +130,10 @@ export async function begendiMi(env, kullaniciId, bolumId) {
 }
 export async function acilanBolumler(env, kullaniciId, seriId) {
   const { results } = await env.DB.prepare(
-    "SELECT k.bolum_id FROM kilitler k JOIN bolumler b ON b.id = k.bolum_id WHERE k.kullanici_id = ? AND b.seri_id = ?"
-  ).bind(kullaniciId, seriId).all();
+    `SELECT b.id AS bolum_id FROM bolumler b WHERE b.seri_id=?2 AND
+      (EXISTS(SELECT 1 FROM kilitler k WHERE k.kullanici_id=?1 AND k.bolum_id=b.id)
+      OR ${creatorErisim("b.id","?1","?3")})`
+  ).bind(kullaniciId, seriId, Date.now()).all();
   return new Set(results.map(r => r.bolum_id));
 }
 export async function bakiye(env, kullaniciId) {
@@ -166,7 +170,7 @@ export async function kitaplikVerisi(env, ozellik, id, simdi) {
     aboneOlunanlar(env, id),
     env.DB.prepare(
       `SELECT b.id, b.seri_id, b.no, b.ad, b.yayin, b.erisim, b.serbest, b.fiyat,
-              i.guncelleme, i.en_fazla, k.olusturma AS acilis
+              i.guncelleme, i.en_fazla, k.olusturma AS acilis, ${creatorErisim("b.id","?1","?2")} AS creator_abone
        FROM bolumler b JOIN seriler s ON s.id = b.seri_id
        LEFT JOIN ilerleme i ON i.bolum_id = b.id AND i.kullanici_id = ?1
        LEFT JOIN kilitler k ON k.bolum_id = b.id AND k.kullanici_id = ?1

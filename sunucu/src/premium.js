@@ -13,7 +13,7 @@ export const silinebilir=async(env,id)=>{
  const p=await kayit(env,id);
  return kapali(p)||!!p.iptal;
 };
-const uygun=`SELECT 1 FROM bolumler b JOIN seriler s ON s.id=b.seri_id WHERE s.durum IN ('devam','tamamlandi') AND s.bicim='webtoon' AND b.yayin<=?1 AND b.durum='yayinda' AND b.sayfa_sayisi>0 AND b.fiyat>0 AND (b.erisim IN ('ucretli','bekle') OR (b.erisim='erken' AND b.serbest>?1))`;
+const uygun=`SELECT 1 FROM bolumler b JOIN seriler s ON s.id=b.seri_id WHERE NOT EXISTS(SELECT 1 FROM creator_bolumler WHERE yayin_id=b.id) AND s.durum IN ('devam','tamamlandi') AND s.bicim='webtoon' AND b.yayin<=?1 AND b.durum='yayinda' AND b.sayfa_sayisi>0 AND b.fiyat>0 AND (b.erisim IN ('ucretli','bekle') OR (b.erisim='erken' AND b.serbest>?1))`;
 export async function premiumDurum(db,id=0){
  const r=await db.prepare(`SELECT (SELECT COUNT(*) FROM (${uygun})) bolum,
  EXISTS(SELECT 1 FROM web_ayar WHERE ad='premium' AND deger=?2) fiyat,
@@ -111,6 +111,9 @@ export async function gunlukAc(c,id,b){
  return r.meta.changes?json(c,{tamam:true}):json(c,{hata:'Günlük hakkın kullanılmış veya bölüm uygun değil.'},409);
 }
 export async function premiumSecenek(c,b){
+ const eser = await c.env.DB.prepare("SELECT model FROM creator_bolumler WHERE yayin_id=?").bind(b.id).first();
+ if (eser) return eser.model === "jeton" ? html`<p>Bu bölüm sadece jetonla açılır.</p>` :
+   html`<a class="secenek" href="/premium">Aktif Premium üyeliğinle oku</a>`;
  if(!c.kullanici)return '';
  const p=await kayit(c.env,c.kullanici.id);
  if(!durum(p))return await hazir(c)?html`<a class="secenek" href="/premium">Premium ile günde bir bölüm aç</a>`:'';
@@ -151,7 +154,7 @@ export async function premiumSayfa(c){
  const faturalar=id?(await db.prepare('SELECT donem,para,durum FROM web_fatura WHERE okur=? ORDER BY donem DESC LIMIT 24').bind(id).all()).results:[];
  return sayfa(c,{baslik:'Vertales Premium',robots:'noindex',govde:html`<div class="kap dar dikey-bosluk vt">
  <a href="/jeton" class="vurgu">Jeton cüzdanı</a>
- <section class="panel vt-hero"><small>VERTALES PREMIUM</small><h1>Her gün bir bölüm</h1><p>Erken erişim, bekle veya jetonla açılan uygun bir bölümü her gün jeton harcamadan aç. Açtığın bölüm hesabında kalır. Günlük hak Türkiye saatiyle gece yarısı yenilenir ve birikmez.</p><h2>99,99 TL / ay</h2><p>Vergiler dahil. İptal edene kadar her ay otomatik yenilenir. Buradan yenilemeyi durdurduğunda erişimin ödenen dönem sonunda biter.</p>
+ <section class="panel vt-hero"><small>VERTALES PREMIUM</small><h1>Her gün bir bölüm</h1><p>Erken erişim, bekle veya jetonla açılan uygun bir bölümü her gün jeton harcamadan aç. Açtığın bölüm hesabında kalır. Günlük hak Türkiye saatiyle gece yarısı yenilenir ve birikmez.</p><p>Creator serilerinde Premium + Jeton ve erken erişim bölümlerini üyeliğin boyunca günlük hakkını harcamadan okuyabilirsin. Sadece jeton seçilen bölümler bu kapsamın dışındadır.</p><h2>99,99 TL / ay</h2><p>Vergiler dahil. İptal edene kadar her ay otomatik yenilenir. Buradan yenilemeyi durdurduğunda erişimin ödenen dönem sonunda biter.</p>
  ${uyari}${['unpaid','past_due'].includes(p?.durum)?html`<p>Yenileme ödemesi tamamlanmadı. Ödeme bağlantısı için Stripe e-postanı kontrol et veya <a class="vurgu" href="mailto:iletisim@vertales.com">destek al</a>.</p>`:''}${!kapali(p)?html`<h3>${durum(p)?'Premium · '+new Date(p.bitis).toLocaleDateString('tr-TR',{timeZone:'Europe/Istanbul'})+' tarihine kadar etkin':'Ödeme doğrulaması bekleniyor'}</h3>
  ${p.iptal?'Yenileme kapalı':html`<form method="post">${p.url?html`<button class="btn btn-ana">Ödemeye dön</button>`:''}<button class="btn" name="iptal" data-onay="İptal işlemini onaylıyor musun?">${p.abonelik?'Dönem sonunda iptal et':'Ödemeyi kapat'}</button></form>`}`:!acik?html`<strong>Henüz satışta değil</strong>`:!id?html`<a class="btn btn-ana" href="/giris?devam=/premium">Giriş yap</a>`:html`<form method="post"><label><input type="checkbox" required name="onay"> <a class="vurgu" href="/sayfa/mesafeli">Satış koşullarını</a>, hizmetin hemen başlamasını ve aylık otomatik ödemeyi kabul ediyorum.</label><button class="btn btn-ana">99,99 TL öde ve abone ol</button></form>`}</section>${faturalar.length?html`<section class="panel"><h2>Ödeme geçmişi</h2>${faturalar.map(f=>html`<div class="vt-line"><span>${new Date(f.donem).toLocaleDateString('tr-TR',{timeZone:'Europe/Istanbul'})}</span><b>${(f.para/100).toLocaleString('tr-TR',{style:'currency',currency:'TRY'})}</b> ${({paid:'Ödendi',open:'Bekliyor',void:'İptal',uncollectible:'Ödenemedi'})[f.durum]||'İnceleniyor'}</div>`)}</section>`:''}</div>`});
 }

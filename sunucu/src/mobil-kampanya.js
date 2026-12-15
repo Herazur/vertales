@@ -1,3 +1,4 @@
+import { creatorErisim } from "./creator-erisim.js";
 import {sha256Hex} from './oturum.js';
 import {json} from './cekirdek.js';
 export const indirim=e=>{
@@ -32,6 +33,7 @@ export async function topluAc(c,id,v){
    WHERE b.seri_id=?2 AND s.bicim='webtoon' AND s.durum IN ('devam','tamamlandi')
    AND b.yayin<=?3 AND b.durum='yayinda' AND b.sayfa_sayisi>0 AND b.fiyat>0
    AND (b.erisim IN ('ucretli','bekle') OR (b.erisim='erken' AND b.serbest>?3))
+   AND NOT ${creatorErisim("b.id","?1","?3")}
    AND NOT EXISTS (SELECT 1 FROM kilitler WHERE kullanici_id=?1 AND bolum_id=b.id) ORDER BY b.id`;
  const ref="seri:"+crypto.randomUUID();
  const [para,ac]=await db.batch([

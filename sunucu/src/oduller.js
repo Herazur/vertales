@@ -1,3 +1,4 @@
+import { creatorErisim } from "./creator-erisim.js";
 import { GUN_MS, trGunAnahtari } from "./yardimci.js";
 import { rastgeleJeton } from "./oturum.js";
 import { yonlendir } from "./cekirdek.js";
@@ -40,10 +41,10 @@ export function davetiBagla(c, islemler, eposta) {
 export async function ilerlemeBolumu(c, bolumId, zaman) {
   const db = c.env.DB;
   const id = c.kullanici.id;
-  const b = await db.prepare(`SELECT b.id, b.seri_id, s.bicim, b.yayin, b.erisim, b.serbest, b.fiyat, l.bolum_id AS acildi
+  const b = await db.prepare(`SELECT b.id, b.seri_id, s.bicim, b.yayin, b.erisim, b.serbest, b.fiyat, (l.bolum_id IS NOT NULL OR ${creatorErisim("b.id","?1","?3")}) AS acildi
     FROM bolumler b JOIN seriler s ON s.id = b.seri_id
-    LEFT JOIN kilitler l ON l.bolum_id = b.id AND l.kullanici_id = ?
-    WHERE b.id = ? AND b.durum = 'yayinda' AND b.yayin <= ?
+    LEFT JOIN kilitler l ON l.bolum_id = b.id AND l.kullanici_id = ?1
+    WHERE b.id = ?2 AND b.durum = 'yayinda' AND b.yayin <= ?3
     AND (s.bicim = 'dikey-dizi' OR b.sayfa_sayisi > 0)
     AND s.durum IN ('devam','tamamlandi')`).bind(id, bolumId, zaman).first();
   if (!b || (b.bicim === "dikey-dizi" && !c.ozellik.dikeyDizi)) return null;

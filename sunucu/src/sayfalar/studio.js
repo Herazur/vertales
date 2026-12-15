@@ -1,3 +1,4 @@
+import { DURUMLAR as PROJE_DURUM } from "../creator.js";
 import { KALITELER, studioBakiye, studioJetonOde, TARIFE, studioTutar, studioAcik, studioYolu, studioKaydet, studioCheckout, studioKontrol, studioSiparis } from "../studio-odeme.js";
 import { tutarYaz } from "../odeme.js";
 import { html } from "../html.js";
@@ -97,6 +98,7 @@ function plan(c, d, hata, uygun) {
     <div class="st-satir">
       <h2 id="st-tarz"><span>01</span> Çizim tarzını seç</h2>
       ${giris && html`<div class="st-eylemler">
+        <a class="st-link" href="/creator">${ik("kitap")} Üretici paneli</a>
         <a class="st-link" href="${ARSIV}">${ik("liste")} Taleplerim</a>
         ${c.kullanici.rol === "yonetici" && html`<a class="st-link" href="${YONETIM}">${ik("ayar")} Talepleri yönet</a>`}
       </div>`}
@@ -363,11 +365,14 @@ function talepKarti(t, yonetim) {
   return html`<article class="st-talep">
     <div class="st-satir">
       <small>${tarihKisa(t.olusturma)} · #${t.id} ${yonetim ? " · " + t.ad : ""}</small>
-      <span class="st-durum">${DURUM[t.durum]}</span>
+      <span class="st-durum">${t.proje ? PROJE_DURUM[t.proje_durum] : DURUM[t.durum]}</span>
     </div>
     <h2>${t.baslik}</h2>
     <p>${TARZ[t.tarz][0]} · ${t.bolum} bölüm × ${t.panel} panel · Toplam ${t.bolum * t.panel} panel</p>
     ${t.tutar && html`<div class="st-tarife">${ik("kilit")} ${t.kalite} · ${t.yontem === "jeton" ? jetonYaz(t.jeton) : fiyat(t.tutar)} · ${t.odeme_durumu === "odendi" ? "Ödendi" : t.odeme_durumu === "iade" ? "İade edildi" : "Ödemeye itiraz edildi"} ${t.test ? "· Test" : ""}</div>`}
+    ${t.proje ? html`<a class="st-link" href="/creator/${t.proje}">${ik("kitap")} Projeyi aç</a>`
+      : yonetim && t.odeme_durumu==="odendi" && html`<form method="post" action="/creator" class="st-eylemler">
+          <button class="st-btn" name="talep" value="${t.id}">Üretime al</button></form>`}
     ${t.yanit && html`<div class="st-yanit"><b>Studio yanıtı</b><p>${t.yanit}</p></div>`}
     <details>
       <summary>Hikâye ve çizim notları ${ik("arti")}</summary>
@@ -402,7 +407,8 @@ async function liste(c, yonetim) {
   const filtre = yonetim && Object.hasOwn(DURUM, c.sorgu.get("durum")) ? c.sorgu.get("durum") : "";
   const kosul = yonetim ? (filtre ? "WHERE t.durum=?" : "") : "WHERE t.kullanici_id=?";
   const args = yonetim ? (filtre ? [filtre] : []) : [c.kullanici.id];
-  const { results } = await c.env.DB.prepare(`SELECT t.*, k.ad, s.tutar, s.test, s.jeton, s.yontem, s.kalite, s.durum AS odeme_durumu FROM studio_talepler t
+  const { results } = await c.env.DB.prepare(`SELECT t.*, k.ad, p.id AS proje, p.durum AS proje_durum, s.tutar, s.test, s.jeton, s.yontem, s.kalite, s.durum AS odeme_durumu FROM studio_talepler t
+    LEFT JOIN creator_projeler p ON p.talep=t.id
     LEFT JOIN studio_siparisler s ON s.kullanici_id=t.kullanici_id AND s.istek=t.istek
     JOIN kullanicilar k ON t.kullanici_id=k.id ${kosul} ORDER BY t.id DESC LIMIT 11 OFFSET ?`)
     .bind(...args, (sayfaNo - 1) * 10).all();

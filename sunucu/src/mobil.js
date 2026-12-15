@@ -1,3 +1,4 @@
+import { creatorErisim } from "./creator-erisim.js";
 import {temizle,ilerle} from './ortak.js';
 import {okurIslem} from './web-okur.js';
 import { silinebilir,gunlukAc } from './premium.js';
@@ -76,7 +77,7 @@ async function giris(c, veri, islem) {
 }
 
 const bolumSec = `SELECT b.id,b.seri_id,b.no,b.ad,b.kucuk,b.yayin,b.erisim,b.serbest,b.fiyat,b.sayfa_sayisi,
-  k.bolum_id AS acildi, i.konum, i.en_fazla, i.guncelleme
+  CASE WHEN k.bolum_id IS NOT NULL OR ${creatorErisim("b.id","?1","?2")} THEN b.id END AS acildi, i.konum, i.en_fazla, i.guncelleme
   FROM bolumler b JOIN seriler s ON s.id=b.seri_id
   LEFT JOIN kilitler k ON k.kullanici_id=?1 AND k.bolum_id=b.id
   LEFT JOIN ilerleme i ON i.kullanici_id=?1 AND i.bolum_id=b.id
@@ -223,6 +224,9 @@ export async function mobilApi(c,{ islem }) {
   const e = erisim(c,b);
   if (islem === "ac") {
     if (e.acik) return json(c,{ tamam:true });
+    if (["premium","web-premium"].includes(veri.yontem) &&
+        await c.env.DB.prepare("SELECT 1 FROM creator_bolumler WHERE yayin_id=?").bind(b.id).first())
+      return hata(c,"Bu bölüm günlük Premium hakkıyla açılamaz.",403);
     if(veri.yontem==="web-premium")return gunlukAc(c,id,b.id);
     if(veri.yontem==="premium")return premium(c,id,veri,b.id);
     if (!["jeton","bilet"].includes(veri.yontem) || (veri.yontem === "jeton" && veri.fiyat !== e.fiyat))

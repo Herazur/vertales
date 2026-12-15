@@ -23,7 +23,7 @@ function raflar({ liste, takip, bolumler, sahneler }, ozellik, simdi) {
   for (const b of bolumler) {
     const seri = seriler.get(b.seri_id);
     if (!seri) continue;
-    const izin = erisimDurumu(b, { simdi, ozellik, acildi: b.acilis != null });
+    const izin = erisimDurumu(b, { simdi, ozellik, acildi: b.acilis != null || Boolean(b.creator_abone) });
     if (izin.tur === "yakinda" || izin.tur === "kapali") continue;
     seri.bolumler.push(b);
     const kitap = { s: seri.s, b, durum: durum(b.guncelleme != null, bitti(b)) };

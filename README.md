@@ -32,6 +32,19 @@ Worker güncellenmeden önce hedef D1 veritabanına `0016_studio.sql`, `0017_stu
 
 `sunucu` dizininde `node --test tests/studio.test.mjs tests/odeme.test.mjs` komutu sahte Stripe yanıtlarıyla çalışır. Gerçek ödeme oluşturmaz.
 
+### Vertales Creator Program
+
+Üretici paneli `/creator`, inceleme masası `/yonetim/creator` adresindedir. Sürümü çalıştırmadan önce `0019_creator.sql` geçişini uygula ve `wrangler.example.jsonc` içindeki `CREATOR` bağını ayrı bir özel R2 kovasına yönlendir. Bu kovada genel erişimi ve r2.dev adresini kapalı tut. Proje ve panel istekleri oturumla denetlenir.
+
+- Yönetici ödenen siparişi `/yonetim/studio` üzerinden üretime alır. Bölümleri hazırlayıp panelleri yükler ve kalite kontrolünden sonra özel olarak teslim eder. Müşteri değişiklik veya silme talep ederse yeni sürüm hazırlanırken önceki teslimatı görür.
+- Bağımsız üretici özel taslağa JPEG ve PNG paneller yükleyebilir. Bir yüklemede en çok 30 görsel ve toplam 32 MB, dosya başına 16 MB, bölüm başına 200 panel desteklenir.
+- Eser sahibi tüm bölümleri onaylayabilir ve özel saklayabilir. Yayın için ayrıca imza, özet ve bölüm ayarlarıyla başvurur. Başvuruyu geri çekebilir. Farklı bir yönetici değişiklik isteyebilir veya yaş grubunu belirleyip yayını onaylayabilir. Otomatik üretim ve yayın yoktur.
+- Bölüm başına 0, 5, 10, 15, 20 veya 30 jeton seçilebilir. Varsayılan Premium + Jeton modelinde başlangıç seçimi 5 jetondur. Ücretsiz modelde fiyat 0 olur. Premium + Jeton ve erken erişimde aktif Premium üyeliği günlük hak tüketmeden geçici erişim verir. Sadece jeton modelinde aboneler de jeton kullanır.
+- `src/creator-gelir.js` doğrulanmış örnek verilerle net tutarı kuruş cinsinden hesaplar. Satın alınmış jetonların net gelirinden %70 üreticiye, %30 Vertales’e ayrılır. Premium net gelirinin %60’ı her abonenin dönemde okuduğu tekil bölümlere göre içerik sahiplerine, %40’ı Vertales’e ayrılır. Vertales eserlerinin içerik payı platformda kalır. Ücretsiz jetonlar, yinelenen okumalar ve kendi eserini okumak kazanç sağlamaz.
+- 30 günlük inceleme tarihi ve iade düzeltmeleri `creator_gelir_taslak` tablosunda tutulabilir. Bu modül gerçek ödeme veya okuma olaylarına bağlı değildir. Cüzdana aktarım, banka ödemesi ve para çekme kapalıdır.
+
+`sunucu` dizininde `node --test tests/creator.test.mjs tests/studio.test.mjs tests/odeme.test.mjs` komutu teslimat, erişim, yayın, gelir hesabı ve ödeme akışlarını sınar.
+
 ## Mobil
 
 ```sh

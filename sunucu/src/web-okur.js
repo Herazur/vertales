@@ -1,3 +1,4 @@
+import { creatorErisim } from "./creator-erisim.js";
 import {deneme} from './deneme.js';
 import {okurRolleriAcik} from './discord-okur.js';
 import {ilerle,ortak,temizle,oturumlar,gecmisPanel} from './ortak.js';
@@ -47,7 +48,7 @@ export async function okurIslem(c,id,islem,v){
  case 'hedefler':return ortak(c,id,{donem:v});
  case 'esitle':return ortak(c,id,v);
  case 'yorum':case 'yorum-begen':{
-  if(!Number.isSafeInteger(v.bolum)||!await db.prepare(`SELECT 1 FROM bolumler b JOIN seriler s ON s.id=b.seri_id WHERE b.id=?1 AND ${gorunur} AND (b.erisim='ucretsiz' OR (b.erisim='erken' AND b.serbest<=?2) OR EXISTS(SELECT 1 FROM kilitler WHERE kullanici_id=?3 AND bolum_id=b.id))`).bind(v.bolum,t,id).first())return hata();
+  if(!Number.isSafeInteger(v.bolum)||!await db.prepare(`SELECT 1 FROM bolumler b JOIN seriler s ON s.id=b.seri_id WHERE b.id=?1 AND ${gorunur} AND (b.erisim='ucretsiz' OR (b.erisim='erken' AND b.serbest<=?2) OR ${creatorErisim("b.id","?3","?2")} OR EXISTS(SELECT 1 FROM kilitler WHERE kullanici_id=?3 AND bolum_id=b.id))`).bind(v.bolum,t,id).first())return hata();
   return topluluk(c,id,islem,v.bolum,v)
  }
  case 'offline':{
