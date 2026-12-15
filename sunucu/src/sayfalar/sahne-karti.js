@@ -43,7 +43,7 @@ export function kartAraci(id, mobil = false) {
     </div>
     <input data-adres aria-label="Bölüm bağlantısı" readonly hidden>
   </section>
-  <script defer src="/js/sahne-karti.js?v=${SURUM}-2"></script>`;
+  <script defer src="/js/sahne-karti.js?v=${SURUM}-3"></script>`;
 }
 
 // Uygulama içi tarayıcı için okuma ilerlemesini değiştirmeyen bağımsız görünüm.
