@@ -1,4 +1,4 @@
-import { stripe, stripeTestModu, satisDurumu, siparisNo, OTURUM_DESENI } from "./odeme.js";
+import { stripe, stripeTestModu, satisDurumu, siparisNo, OTURUM_DESENI, SIPARIS_DESENI } from "./odeme.js";
 import { denemeAsildi, denemeKaydet } from "./oturum.js";
 
 // TL tutarları kuruş cinsinden. Bir bölümde ilk 20 panel tek fiyat.
@@ -67,10 +67,9 @@ export async function studioJetonOde(c, d) {
       SELECT kullanici_id,istek,?,?,?,?,?,?,olusturma,olusturma FROM studio_siparisler WHERE id=?`)
       .bind(d.tarz,d.bolum,d.panel,d.baslik,d.hikaye,d.notlar,id)
   ]);
-  if (siparis.meta.changes) return id;
-  const mevcut = await db.prepare("SELECT id FROM studio_siparisler WHERE kullanici_id=? AND istek=?")
+  if (siparis.meta.changes) return { id, yontem: "jeton", durum: "odendi" };
+  return db.prepare("SELECT id,yontem,durum FROM studio_siparisler WHERE kullanici_id=? AND istek=?")
     .bind(uid, d.istek).first();
-  return mevcut?.id || null;
 }
 
 export const studioAcik = c => c.env.STUDIO_SATIS === "1" && satisDurumu(c.env, c.ozellik, c).acik;
@@ -181,14 +180,26 @@ export async function studioOlay(env, olay) {
   }
   const itiraz = olay.type === "charge.dispute.created";
   if (!itiraz && !["charge.refunded", "refund.created", "refund.updated"].includes(olay.type)) return false;
+  if (!itiraz && (olay.type === "charge.refunded" ? !o.refunded : o.status !== "succeeded")) return false;
   const pi = typeof o.payment_intent === "string" ? o.payment_intent : o.payment_intent?.id;
-  if (!pi) return false;
-  const s = await env.DB.prepare("SELECT * FROM studio_siparisler WHERE odeme=?").bind(pi).first();
-  if (!s) return false;
-  const tam = olay.type === "charge.refunded" ? o.refunded : o.status === "succeeded" && o.amount === s.tutar;
+  if (!/^pi_[a-zA-Z0-9]+$/.test(pi || "")) return false;
+  let s = await env.DB.prepare("SELECT * FROM studio_siparisler WHERE odeme=?").bind(pi).first();
+  if (!s) {
+    // Stripe iade veya itirazı Checkout onayından önce gönderebilir.
+    // Jeton paketlerini kendi işleyicisine bırak, Studio bağını Stripe üzerinden doğrula.
+    if (await env.DB.prepare("SELECT 1 FROM odemeler WHERE odeme=?").bind(pi).first()) return false;
+    const niyet = await stripe(env, "/payment_intents/" + pi, { surum: API });
+    const id = niyet.metadata?.studio;
+    if (!SIPARIS_DESENI.test(id || "")) return false;
+    s = await studioSiparis(env, id);
+    if (!s || s.yontem !== "kart" || niyet.id !== pi || niyet.status !== "succeeded" ||
+        niyet.livemode !== !s.test || niyet.currency !== "try" || niyet.amount_received !== s.tutar) return true;
+  }
+  const tam = olay.type === "charge.refunded" || (o.amount === s.tutar && o.currency === "try");
   if (olay.livemode === !s.test && (itiraz || tam)) {
-    await env.DB.prepare("UPDATE studio_siparisler SET durum=? WHERE id=? AND durum='odendi'")
-      .bind(itiraz ? "itiraz" : "iade", s.id).run();
+    await env.DB.prepare(`UPDATE studio_siparisler SET durum=?, odeme=?, taslak=NULL
+      WHERE id=? AND yontem='kart' AND (odeme IS NULL OR odeme=?) AND durum IN ('bekliyor','isleniyor','odendi')`)
+      .bind(itiraz ? "itiraz" : "iade", pi, s.id, pi).run();
   }
   return true;
 }

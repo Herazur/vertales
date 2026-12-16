@@ -1,4 +1,5 @@
 import { KALITELER, studioBakiye, studioJetonOde, TARIFE, studioTutar, studioAcik, studioYolu, studioKaydet, studioCheckout, studioKontrol, studioSiparis } from "../studio-odeme.js";
+import { bakiye } from "../veri.js";
 import { tutarYaz } from "../odeme.js";
 import { html } from "../html.js";
 import { ayniKaynak, bildir, formOku, SURUM, yonlendir } from "../cekirdek.js";
@@ -216,6 +217,8 @@ export async function talepOlustur(c) {
   if (!ayniKaynak(c)) return hataSayfasi(c, 403);
   if (!c.kullanici) return yonlendir(c, GIRIS + encodeURIComponent("/studio#proje"));
   if (Number(c.istek.headers.get("content-length")) > 256 * 1024) return hataSayfasi(c, 413);
+  // GET dışındaki isteklerde ortak sayfa bağlamı toplam bakiyeyi yüklemiyor.
+  if (c.ozellik.jeton) c.bakiye = await bakiye(c.env, c.kullanici.id);
   const f = await formOku(c);
   const d = {
     kalite: alan(f, "kalite"), yontem: alan(f, "yontem"), tarz: alan(f, "tarz"), bolum: sayi(f, "bolum", 100), panel: sayi(f, "panel", 200),
@@ -239,9 +242,16 @@ export async function talepOlustur(c) {
     return siparisiIncele(c, d, "Sipariş tutarı değişti. Güncel tutarı kontrol et.");
   }
   if (d.yontem === "jeton") {
-    const id = await studioJetonOde(c, d);
-    if (!id) return siparisiIncele(c, d, "Studio bakiyen yetersiz. Jeton yükleyebilir veya kartla ödeyebilirsin.");
-    return yonlendir(c, studioYolu(id));
+    const siparis = await studioJetonOde(c, d);
+    if (!siparis) return siparisiIncele(c, d, "Studio bakiyen yetersiz. Jeton yükleyebilir veya kartla ödeyebilirsin.");
+    if (siparis.yontem === "kart" && ["bekliyor", "isleniyor"].includes(siparis.durum)) {
+      return siparisiIncele(c, d,
+        "Bu proje için kart ödemen henüz sonuçlanmadı. Jeton düşülmedi. Önce kart ödemesini kontrol et ve siparişi yeniden incele.", siparis.id);
+    }
+    if (siparis.durum === "iptal") {
+      return siparisiIncele(c, { ...d, istek: crypto.randomUUID() }, "Kart ödemen iptal edildi. Jetonla ödemek için siparişi yeniden incele.");
+    }
+    return yonlendir(c, studioYolu(siparis.id));
   }
   const s = await studioKaydet(c, d);
   if (!s) return siparisiIncele(c, d, "Kısa sürede çok sayıda ödeme denemesi yapıldı. Biraz sonra tekrar dene.");
@@ -263,7 +273,7 @@ function checkoutAdresi(url) {
   return typeof url === "string" && url.startsWith("https://checkout.stripe.com/");
 }
 
-async function siparisiIncele(c, d, hata = "") {
+async function siparisiIncele(c, d, hata = "", bekleyenKart = null) {
   const k = KALITELER[d.kalite];
   const jeton = d.yontem === "jeton";
   const uygun = jeton ? await studioBakiye(c) : 0;
@@ -299,7 +309,8 @@ async function siparisiIncele(c, d, hata = "") {
           <label class="st-onay"><input name="onay" type="checkbox" value="1" required>Hikâyeyi uyarlama hakkına sahibim. Ödeme onaylanınca projemin Vertales ekibine iletilmesini kabul ediyorum.</label>
           <label class="st-onay"><input name="sozlesme" type="checkbox" value="1" required>Ön bilgilendirmeyi ve hizmet koşullarını okudum, kabul ediyorum.</label>
           <div class="st-eylemler">
-            ${jeton && uygun < toplam ? html`<a class="st-btn st-ana" target="_blank" rel="noopener" href="/jeton?devam=%2Fstudio">Jeton yükle</a>
+            ${bekleyenKart ? html`<a class="st-btn st-ana" href="${studioYolu(bekleyenKart)}">Kart ödemesini kontrol et</a>`
+              : jeton && uygun < toplam ? html`<a class="st-btn st-ana" target="_blank" rel="noopener" href="/jeton?devam=%2Fstudio">Jeton yükle</a>
               <button class="st-btn" name="asama" value="yenile" formnovalidate>Bakiyeyi yenile</button>`
               : html`<button class="st-btn st-ana" name="asama" value="ode">${ik("kilit")} ${yaz(toplam)} öde</button>`}
             <button class="st-btn" name="asama" value="duzenle" formaction="/studio#proje" formnovalidate>Projeyi düzenle</button>
@@ -338,7 +349,7 @@ export async function odemeDurumu(c, { id }) {
   return studioSayfasi(c, {
     baslik, govde: html`<div class="st"><div class="st-ic st-liste">
       ${marka}<section class="st-talep"><h2>${baslik}</h2>
-      <p>${taslak?.baslik} · ${fiyat(s.tutar)}</p>
+      <p>${taslak && html`${taslak.baslik} · `}${fiyat(s.tutar)}</p>
       ${["bekliyor","isleniyor"].includes(s.durum) && html`<p>${hata ? "Stripe’a şu an ulaşamadık. " : ""}Ödeme onaylandığında talebin ekibe iletilecek. Yeni sipariş oluşturmadan buradan kontrol edebilirsin.</p>`}
       <div class="st-eylemler">
         ${devam && html`<a class="st-btn st-ana" href="${o.url}">Ödemeye dön ${ok}</a>`}

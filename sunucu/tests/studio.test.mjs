@@ -11,6 +11,12 @@ async function ortam(t) {
   x.istekler = [];
   t.mock.method(globalThis, "fetch", async (adres, init) => {
     const id = adres.split("/").at(-1);
+    if (adres.includes("/payment_intents/")) {
+      const o = [...oturumlar.values()].find(v => v.payment_intent === id);
+      assert.ok(o);
+      return Response.json({ id, status: "succeeded", livemode: o.livemode, currency: o.currency,
+        amount_received: o.amount_total, metadata: o.metadata, ...x.niyetFarki });
+    }
     if (init.method === "GET") return Response.json(oturumlar.get(id));
     const f = new URLSearchParams(init.body);
     x.istekler.push(f);
@@ -290,4 +296,88 @@ test("Cüzdan düşümü ile talep kaydı aynı işlemde geri alınır", async t
   assert.equal((await x.post("/studio",coinForm(),await x.cerez(1))).status,500);
   assert.equal(x.sqlite.prepare("SELECT SUM(miktar) AS n FROM cuzdan").get().n,720);
   assert.equal(x.sqlite.prepare("SELECT count(*) AS n FROM studio_siparisler").get().n,0);
+});
+
+for (const [olay, durum] of [["charge.refunded", "iade"], ["charge.dispute.created", "itiraz"]]) {
+  test(`${olay} Checkout onayından önce gelirse geç onay üretim başlatmaz`, async t => {
+    const x = await ortam(t);
+    const cookie = await x.cerez(1);
+    await x.post("/studio", form(), cookie);
+    const o = x.ode();
+    const nesne = { payment_intent: o.payment_intent, refunded: true };
+    assert.equal((await x.webhook(olay, nesne)).status, 200);
+    await x.webhook(olay, nesne);
+    await x.bildir();
+    await x.webhook("checkout.session.async_payment_succeeded", o);
+    const s = x.sqlite.prepare("SELECT * FROM studio_siparisler").get();
+    assert.equal(s.durum, durum);
+    assert.equal(s.odeme, o.payment_intent);
+    assert.equal(s.taslak, null);
+    assert.equal(kayitlar(x).length, 0);
+    assert.deepEqual(x.cuzdan(), []);
+    const donus = await x.get("/studio/odeme/" + s.id, cookie);
+    assert.equal(donus.status, 200);
+    assert.match(await donus.text(), durum === "iade" ? /Ödeme iade edildi/ : /Ödemeye itiraz edildi/);
+  });
+}
+
+test("Eşleşmeyen ödeme ve kısmi iade Studio siparişini kapatmaz", async t => {
+  const x = await ortam(t);
+  await x.post("/studio", form(), await x.cerez(1));
+  const o = x.ode();
+  const durum = () => x.sqlite.prepare("SELECT durum FROM studio_siparisler").get().durum;
+  for (const fark of [{ currency: "eur" }, { amount_received: 1 }, { livemode: true },
+    { status: "processing" }, { id: "pi_farkli" }, { metadata: { studio: "0".repeat(24) } }]) {
+    x.niyetFarki = fark;
+    await x.webhook("charge.refunded", { payment_intent: o.payment_intent, refunded: true });
+    assert.equal(durum(), "bekliyor");
+  }
+  x.niyetFarki = {};
+  const iade = { payment_intent: { id: o.payment_intent }, currency: "try", status: "succeeded", amount: o.amount_total };
+  await x.webhook("refund.created", { ...iade, amount: 1 });
+  await x.webhook("refund.updated", { ...iade, status: "pending" });
+  await x.webhook("refund.updated", { ...iade, currency: "eur" });
+  assert.equal(durum(), "bekliyor");
+  await x.webhook("refund.updated", iade);
+  await x.bildir();
+  assert.equal(durum(), "iade");
+  assert.equal(kayitlar(x).length, 0);
+});
+
+test("Açık kart siparişi jetonla tekrar ödenemez, iptalden sonra yeni onay gerekir", async t => {
+  const x = await ortam(t);
+  satinAl(x);
+  const cookie = await x.cerez(1);
+  const d = coinForm();
+  await x.post("/studio", { ...d, yontem: "kart", tutar: "54900" }, cookie);
+  const r = await x.post("/studio", d, cookie);
+  assert.equal(r.status, 400);
+  const html = await r.text();
+  assert.match(html, /Jeton düşülmedi/);
+  assert.ok(html.includes("/studio/odeme/" + x.oturum.metadata.studio));
+  assert.doesNotMatch(html, /name="asama" value="ode"/);
+  assert.equal(kayitlar(x).length, 0);
+  assert.deepEqual(x.cuzdan(), [[720, "satin_alma"]]);
+  await x.webhook("checkout.session.expired", { ...x.oturum, status: "expired" });
+  const tekrar = await x.post("/studio", d, cookie);
+  assert.equal(tekrar.status, 400);
+  const istek = /name="istek" value="([^"]+)"/.exec(await tekrar.text())[1];
+  assert.notEqual(istek, d.istek);
+  assert.equal((await x.post("/studio", { ...d, istek }, cookie)).status, 303);
+  assert.equal(kayitlar(x).length, 1);
+  assert.deepEqual(x.cuzdan(), [[720, "satin_alma"], [-500, "duzeltme"]]);
+});
+
+test("Düzenleme ve form hatasında toplam bakiye ücretsiz jetonları da gösterir", async t => {
+  const x = await ortam(t);
+  const cookie = await x.cerez(1);
+  satinAl(x);
+  x.sqlite.exec("INSERT INTO cuzdan(kullanici_id,miktar,neden,referans,olusturma) VALUES(1,15,'bonus','hediye',2)");
+  const inceleme = await x.post("/studio", { ...coinForm(), asama: "" }, cookie);
+  assert.match(await inceleme.text(), /class="jeton-hap"[^>]*><span[^>]*>◆<\/span>735<\/a>/);
+  for (const fark of [{ asama: "duzenle" }, { hikaye: "Kısa" }]) {
+    const html = await (await x.post("/studio", { ...coinForm(), ...fark }, cookie)).text();
+    assert.match(html, /Toplam bakiye <b>◆ 735</);
+    assert.match(html, /Studio bakiyesi <b>◆ 720</);
+  }
 });
