@@ -180,3 +180,90 @@ test("WebP kopyası yalnızca eşleşen kapak ve uygun tarayıcı için kullanı
   etag = "yeni";
   assert.equal(await (await istek("image/webp")).text(), "jpeg");
 });
+
+test("Ana sayfada sınır serilere uygulanır, arşivde aynı serinin eski bölümleri kalır", async t => {
+  const { db, c } = await katalog(t);
+  const kartlar = sayfa => [...sayfa.matchAll(/class="yeni-bolum" href="([^"]+)"/g)].map(m => m[1]);
+  const vitrin = async () => kartlar(await (await anaSayfa(c)).text());
+  assert.deepEqual(await vitrin(), ["/seri/bir/2"]);
+  db.exec(`
+    INSERT INTO seriler (id, slug, ad, yazar, durum, olusturma, guncelleme) VALUES
+      (2, 'iki', 'İki', 'Yazar', 'devam', 0, 0), (3, 'uc', 'Üç', 'Yazar', 'tamamlandi', 0, 0),
+      (4, 'dort', 'Dört', 'Yazar', 'yakinda', 0, 0);
+    INSERT INTO bolumler (seri_id, no, durum, yayin, erisim, serbest, olusturma) VALUES
+      (2, 1, 'yayinda', 12, 'ucretsiz', NULL, 0),
+      (2, 2, 'yayinda', 12, 'ucretsiz', NULL, 0),
+      (2, 3, 'yayinda', 13, 'ucretsiz', NULL, 0),
+      (2, 4, 'yayinda', 13, 'ucretsiz', NULL, 0),
+      (3, 1, 'yayinda', 1, 'erken', 10, 0),
+      (3, 2, 'yayinda', 20, 'erken', 9999999999999, 0),
+      (1, 5, 'yayinda', 40, 'ucretli', NULL, 0),
+      (4, 1, 'yayinda', 50, 'ucretsiz', NULL, 0);
+  `);
+  assert.deepEqual(await vitrin(), ["/seri/iki/4", "/seri/uc/1", "/seri/bir/2"]);
+  c.sorgu.set("sekme", "bolumler");
+  assert.deepEqual(kartlar(await (await kesfet(c)).text()), [
+    "/seri/iki/4", "/seri/iki/3", "/seri/iki/2", "/seri/iki/1", "/seri/uc/1", "/seri/bir/2", "/seri/bir/1"
+  ]);
+});
+
+test("Sıradaki bölüm her iki sıralamada da sonda ve yayın anında bir kez listelenir", async t => {
+  const { db, c } = await katalog(t);
+  const zaman = Date.parse("2026-12-18T15:00:00Z");
+  let simdi = zaman - 1;
+  t.mock.method(Date, "now", () => simdi);
+  db.prepare("UPDATE bolumler SET yayin=?, ad='Habersiz Denetim' WHERE no=4").run(zaman);
+  db.prepare("INSERT INTO bolumler (seri_id, no, durum, yayin, olusturma) VALUES (1, 5, 'yayinda', ?, 0)").run(zaman + 60000);
+  const seri = async () => (await seriSayfasi(c, { slug: "bir" })).text();
+  for (const [sira, metin, no] of [["yeni", "En yeni", [2,1]], ["eski", "En eski", [1,2]]]) {
+    c.sorgu.set("sira", sira);
+    const sayfa = await seri();
+    assert.ok(sayfa.includes("Sıra · " + metin));
+    assert.match(sayfa, /2 bölüm yayında/);
+    assert.deepEqual([...sayfa.matchAll(/class="bolum-satir[^"]*" href="\/seri\/bir\/(\d+)"/g)].map(m => +m[1]), no);
+    assert.ok(sayfa.lastIndexOf('class="bolum-satir') < sayfa.indexOf('class="planli-bolum"'));
+    assert.ok(sayfa.indexOf("Habersiz Denetim") < sayfa.indexOf("İlk oyu ver"));
+    assert.equal(sayfa.match(/18 Aralık Cuma, 18:00 TSİ/g)?.length, 1);
+    assert.equal(sayfa.match(/data-paylas/g)?.length, 1);
+    assert.doesNotMatch(sayfa, /\/seri\/bir\/[35]"/);
+  }
+  simdi = zaman;
+  const guncel = await seri();
+  assert.match(guncel, /3 bölüm yayında/);
+  assert.equal(guncel.match(/href="\/seri\/bir\/4"/g)?.length, 1);
+  assert.match(guncel, /class="planli-bolum" href="\/seri\/bir\/5"/);
+});
+
+test("Jeton kapalıyken sıradaki bölümün ücretsiz olacağı zaman kullanılır", async t => {
+  const { db, c } = await katalog(t);
+  t.mock.method(Date, "now", () => Date.parse("2026-12-16T10:00:00Z"));
+  db.prepare("UPDATE bolumler SET erisim='erken', serbest=?, fiyat=5 WHERE no=2")
+    .run(Date.parse("2026-12-18T15:00:00Z"));
+  const seri = async () => (await seriSayfasi(c, { slug: "bir" })).text();
+  assert.match(await seri(), /1 bölüm yayında[\s\S]*Sıradaki · Bölüm 2[\s\S]*18 Aralık Cuma, 18:00 TSİ/);
+  c.ozellik.jeton = true;
+  assert.match(await seri(), /2 bölüm yayında[\s\S]*Erken erişim[\s\S]*Sıradaki · Bölüm 4/);
+});
+
+test("Ücretsiz etiketi yalnızca erişime açık ilk bölümde görünür", async t => {
+  const { db, c } = await katalog(t);
+  c.ozellik.jeton = true;
+  assert.match(await (await anaSayfa(c)).text(), /İlk bölümü ücretsiz oku/);
+  db.exec("UPDATE bolumler SET erisim='ucretli', fiyat=5 WHERE no=1");
+  assert.doesNotMatch(await (await anaSayfa(c)).text(), /İlk bölümü ücretsiz oku/);
+});
+
+test("Devam kartları, daha yeni bitirilmiş bir serinin önüne gelir", async t => {
+  const { db, c } = await katalog(t);
+  db.exec(`
+    INSERT INTO seriler (id, slug, ad, yazar, durum, olusturma, guncelleme)
+      VALUES (2,'iki','İki','Yazar','devam',1,1);
+    INSERT INTO bolumler (id, seri_id, no, durum, yayin, olusturma) VALUES (5,2,1,'yayinda',1,1);
+    INSERT INTO kullanicilar (id, eposta, ad, sifre, olusturma) VALUES (1,'a@example.org','Ada','test',1);
+    INSERT INTO ilerleme VALUES (1,2,1,1,1,300), (1,5,2,0.5,0.5,100);
+  `);
+  c.kullanici = { id: 1, ad: "Ada", rol: "okur" };
+  const ana = await (await anaSayfa(c)).text();
+  assert.deepEqual([...ana.matchAll(/class="devam" href="([^"]+)"/g)].map(m => m[1]), ["/seri/iki/1", "/seri/bir/2"]);
+  assert.match(ana, /Yeniden oku · Bölüm 2/);
+});

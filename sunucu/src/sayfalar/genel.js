@@ -68,12 +68,12 @@ async function devamListesi(c, liste) {
     const h = devamHedefi(c, bolumler, new Map([[r.bolum_id, r]]));
     if (h) sonuc.push({ s, ...h });
   }
-  return sonuc;
+  return sonuc.sort((a, b) => Number(!!a.bitti) - Number(!!b.bitti));
 }
 
 function devamKart(c, { s, b, oran, yeni, bitti }) {
   const fiil = dikeyMi(s) ? "izlendi" : "okundu";
-  const alt = yeni ? `Sıradaki: Bölüm ${b.no}` : bitti ? `Bölüm ${b.no} · yeni bölümü bekliyor` : `Bölüm ${b.no} · %${Math.round(oran * 100)} ${fiil}`;
+  const alt = yeni ? `Sıradaki: Bölüm ${b.no}` : bitti ? `Bölüm ${b.no} · Yeniden oku` : `Bölüm ${b.no} · %${Math.round(oran * 100)} ${fiil}`;
   return html`<a class="devam" href="${bolumUrl(s, b)}"><img src="${kareUrl(c, s)}" alt="" loading="lazy">
     <div><b>${s.ad}</b><span>${alt}</span><div class="ilerleme"><i style="width:${Math.round((yeni || bitti ? 1 : oran) * 100)}%"></i></div></div></a>`;
 }
@@ -165,14 +165,16 @@ const devamVerisi = bolumler => html` data-devam="${JSON.stringify(bolumler.map(
 
 function vitrinSerisi(c, s, i, bolumler, abone) {
   const dizgi = s.orijinal && kapakBasliklari.get(s.ad);
-  const stil = dizgi?.[2] || "";
+  const stil = dizgi?.[2] || (s.orijinal && s.slug === "tanrilar-beni-npc-saniyor" ? "npc" : "");
   const gorsel = stil === "taht" ? "/son-boss-taht.webp" : afisUrl(c, s);
   const baslik = dizgi ? html`<span>${dizgi[0]}</span> <span>${dizgi[1]}</span>` : s.ad;
   const dikey = dikeyMi(s);
   const yayinda = s.durum === "yakinda" ? [] : bolumler.filter(b => bolumErisimi(c, b).tur !== "yakinda");
   const h = devamHedefi(c, yayinda, bolumler.filter(b => b.bolum_id));
   const hedef = h?.b || yayinda[0];
-  const metin = h ? `Devam et · Bölüm ${hedef.no}` : dikey ? "İzlemeye başla" : "İlk bölümü oku";
+  const metin = h ? `${h.bitti && !dikey ? "Yeniden oku" : "Devam et"} · Bölüm ${hedef.no}`
+    : dikey ? "İzlemeye başla"
+    : !c.kullanici && hedef && bolumErisimi(c, hedef).tur === "ucretsiz" ? "İlk bölümü ücretsiz oku" : "İlk bölümü oku";
   return html`<article class="vitrin-seri ${stil}" data-slayt${i ? ham(" hidden") : ""}>
     <div class="vitrin-arka"><img src="${gorsel}" alt="" fetchpriority="${i ? "low" : "high"}" loading="${i ? "lazy" : "eager"}"></div>
     <div class="kap">
@@ -237,7 +239,7 @@ export async function anaSayfa(c) {
     V.vitrinBolumleri(c.env, secim.map(s => s.id), c.kullanici?.id),
     c.kullanici ? V.aboneOlunanlar(c.env, c.kullanici.id) : [],
     devamListesi(c, liste),
-    V.sonWebtoonBolumleri(c.env, simdi),
+    V.sonWebtoonBolumleri(c.env, simdi, { seriBasinaBir: true }),
     webtoonlar.length >= 3 ? V.haftalikOkunma(c.env, simdi) : new Map(),
     c.ozellik.jeton ? V.erkenWebtoonBolumleri(c.env, simdi, c.kullanici?.id) : []
   ]);
@@ -261,10 +263,10 @@ export async function anaSayfa(c) {
       <h1 class="sr">Türkçe webtoon oku · ${c.env.SITE_ADI}</h1>
       ${vitrin(c, secim, bolumler, abonelikler)}
       <div class="kap ana-govde">
-        ${devamlar.length ? html`<section class="bolum">${bolumBasligi("Kaldığın yerden devam et", "", "/kitaplik")}<div class="raf devam-raf">${devamlar.map(d => devamKart(c, d))}</div></section>` : ""}
+        ${devamlar.length ? html`<section class="bolum ana-devam">${bolumBasligi("Kaldığın yerden devam et", "", "/kitaplik")}<div class="raf devam-raf">${devamlar.map(d => devamKart(c, d))}</div></section>` : ""}
         <div class="ana-yayinlar">
-          ${sonBolumler.length ? html`<section class="son-bolumler" aria-label="Son bölümler">
-            ${bolumBasligi("Son bölümler", "", webtoonlar.length === 1 ? seriUrl(webtoonlar[0]) : bolumYolu, "simsek")}
+          ${sonBolumler.length ? html`<section class="son-bolumler" aria-label="Son güncellenen seriler">
+            ${bolumBasligi("Son güncellenen seriler", "", bolumYolu, "simsek")}
             <div class="yeni-bolumler">${sonBolumler.map(b => yeniBolumKarti(c, seriler.get(b.seri_id), b, webtoonlar.length > 1))}</div>
           </section>` : ""}
           <section class="takvim-karti">
@@ -314,7 +316,7 @@ async function sonBolumlerSayfasi(c, liste) {
   const seri = new Map(liste.map(s => [s.id, s]));
   const no = Math.min(10000, Math.max(1, tamSayi(c.sorgu.get("sayfa"), 1)));
   const sinir = 12;
-  const sonuc = await V.sonWebtoonBolumleri(c.env, Date.now(), sinir + 1, (no - 1) * sinir);
+  const sonuc = await V.sonWebtoonBolumleri(c.env, Date.now(), { sinir: sinir + 1, atla: (no - 1) * sinir });
   const bolumler = sonuc.slice(0, sinir).filter(b => seri.has(b.seri_id));
   if (no > 1 && !bolumler.length) return hataSayfasi(c, 404);
   return sayfa(c, {
@@ -449,7 +451,8 @@ export async function seriSayfasi(c, { slug }) {
   if (!s) return hataSayfasi(c, 404);
   const dikey = dikeyMi(s);
   const tumu = await V.seriBolumleri(c.env, s.id);
-  const bolumler = gorunurBolumler(c, tumu);
+  const simdi = Date.now();
+  const bolumler = gorunurBolumler(c, tumu, simdi);
   const k = c.kullanici;
   const puan=await c.env.DB.prepare("SELECT ROUND(AVG(puan),1) ort,COUNT(*) adet,MAX(CASE WHEN okur=? THEN puan END) benim FROM seri_puan WHERE seri=?").bind(k?.id||0,s.id).first();
   const [abone, acilanlar, ilerleme] = k
@@ -458,17 +461,20 @@ export async function seriSayfasi(c, { slug }) {
   const sekme = c.sorgu.get("sekme") === "hakkinda" ? "hakkinda" : "bolumler";
   const eskidenYeniye = dikey || c.sorgu.get("sira") === "eski";
   const h = devamHedefi(c, tumu, ilerleme);
-  const ilk = bolumler.find(b => erisimDurumu(b, { ozellik: c.ozellik }).tur !== "yakinda");
-  const yakinda = bolumler.find(b => erisimDurumu(b, { ozellik: c.ozellik }).tur === "yakinda");
+  const erisim = b => erisimDurumu(b, { simdi, ozellik: c.ozellik });
+  const yakinda = bolumler.find(b => erisim(b).tur === "yakinda");
+  const yayinda = bolumler.filter(b => b !== yakinda);
+  const ilk = yayinda[0];
 
   let ana;
-  if (h) ana = html`<a class="btn btn-ana" href="${bolumUrl(s, h.b)}">${ik(dikey ? "oynat" : "oku")}${dikey ? "İzlemeye devam" : "Devam et"} · Bölüm ${h.b.no}</a>`;
+  if (h) ana = html`<a class="btn btn-ana" href="${bolumUrl(s, h.b)}">${ik(dikey ? "oynat" : "oku")}${dikey ? "İzlemeye devam" : h.bitti ? "Yeniden oku" : "Devam et"} · Bölüm ${h.b.no}</a>`;
   else if (ilk) {
-    const hedefler = !k && !dikey ? bolumler.filter(b => bolumErisimi(c, b).tur !== "yakinda") : null;
+    const hedefler = !k && !dikey ? yayinda : null;
     ana = html`<a class="btn btn-ana" href="${bolumUrl(s, ilk)}"${hedefler ? devamVerisi(hedefler) : ""}>${ik(dikey ? "oynat" : "oku")}<span>${dikey ? "İzlemeye başla" : "İlk bölümü oku"}</span></a>`;
-  } else ana = html`<button class="btn btn-ana" disabled>${ik("saat")}${yakinda ? `İlk bölüm ${tarihKisa(erisimDurumu(yakinda, { ozellik: c.ozellik }).zaman)}` : "Yakında"}</button>`;
+  } else ana = html`<button class="btn btn-ana" disabled>${ik("saat")}${yakinda ? `İlk bölüm ${tarihKisa(erisim(yakinda).zaman)}` : "Yakında"}</button>`;
 
-  const liste = eskidenYeniye ? bolumler : [...bolumler].reverse();
+  const liste = dikey ? bolumler : eskidenYeniye ? yayinda : [...yayinda].reverse();
+  const zaman = yakinda ? erisim(yakinda).zaman : null;
   const bolumHtml = dikey
     ? html`<div class="kutu-izgara">${liste.map(b => {
         const e = bolumErisimi(c, b, acilanlar);
@@ -476,10 +482,23 @@ export async function seriSayfasi(c, { slug }) {
         return html`<a class="kutu${e.acik ? "" : " kilitli"}${izlendi ? " izlendi" : ""}" href="${bolumUrl(s, b)}">${b.no}</a>`;
       })}</div>`
     : bolumler.length
-      ? html`<div class="liste-ust"><span>${bolumler.filter(b => erisimDurumu(b, { ozellik: c.ozellik }).tur !== "yakinda").length} bölüm</span>
-          <a href="${seriUrl(s)}?sira=${eskidenYeniye ? "yeni" : "eski"}">${ik("sirala")}${eskidenYeniye ? "En yeni önce" : "En eski önce"}</a></div>
-          <div class="vt vt-row"><b>★ ${puan.adet?puan.ort+' / 5 · '+puan.adet+' oy':'İlk oyu ver'}</b>${k?html`<form class="vt-row" data-api="puan"><input type="hidden" name="seri" value="${s.id}"><label>Puanın <select name="puan" required>${[5,4,3,2,1].map(n=>html`<option value="${n}" ${puan.benim===n?'selected':''}>${n}</option>`)}</select></label><button class="btn btn-ikinci btn-kucuk">Puanla</button></form>`:''}<button class="btn btn-ikinci btn-kucuk" data-paylas>Seriyi paylaş</button></div>
-          ${toplu(c,s,tumu,acilanlar)}<div class="bolum-liste">${liste.map(b => bolumSatiri(c, s, b, { acilanlar, ilerleme }))}</div>`
+      ? html`<div class="liste-ust"><span>${yayinda.length} bölüm yayında</span>
+          ${yayinda.length > 1 ? html`<a href="${seriUrl(s)}?sira=${eskidenYeniye ? "yeni" : "eski"}">${ik("sirala")}Sıra · ${eskidenYeniye ? "En eski" : "En yeni"}<span class="sr">, ${eskidenYeniye ? "en yeniyi" : "en eskiyi"} önce göster</span></a>` : ""}
+        </div>
+        <div class="bolum-liste">
+          ${liste.map(b => bolumSatiri(c, s, b, { acilanlar, ilerleme }))}
+          ${yakinda ? html`<a class="planli-bolum" href="${bolumUrl(s, yakinda)}">
+            ${ik("saat")}<div><b>Sıradaki · Bölüm ${yakinda.no}${yakinda.ad ? " · " + yakinda.ad : ""}</b>
+            <time datetime="${new Date(zaman).toISOString()}">${tarihUzun(zaman)}, ${saat(zaman)} TSİ</time></div>
+          </a>` : ""}
+        </div>
+        ${toplu(c, s, tumu, acilanlar)}
+        <div class="vt vt-row">
+          <b>★ ${puan.adet ? puan.ort + " / 5 · " + puan.adet + " oy" : "İlk oyu ver"}</b>
+          ${k ? html`<form class="vt-row" data-api="puan"><input type="hidden" name="seri" value="${s.id}">
+            <label>Puanın <select name="puan" required>${[5,4,3,2,1].map(n => html`<option value="${n}" ${puan.benim === n ? "selected" : ""}>${n}</option>`)}</select></label>
+            <button class="btn btn-ikinci btn-kucuk">Puanla</button></form>` : ""}
+        </div>`
       : bosDurum("saat", "Bölümler yolda", "İlk bölüm yayınlanınca burada görünecek. Abone ol, kaçırma.");
 
   const tumSeriler = await V.seriler(c.env, c.ozellik);
@@ -519,7 +538,7 @@ export async function seriSayfasi(c, { slug }) {
             ${s.ozet ? html`<p class="seri-ozet">${s.ozet}</p>` : ""}
             <div class="seri-turler">${s.turler.map(t => html`<a href="${t === "Fantastik" && !dikey ? FANTASTIK_WEBTOON_YOLU : `/kesfet?tur=${encodeURIComponent(t)}`}">${t}</a>`)}</div>
             <div class="istatistik">
-              ${s.bolum_sayisi ? html`<span>${ik("liste")}${s.bolum_sayisi} bölüm</span>` : ""}
+              ${yayinda.length ? html`<span>${ik("liste")}${yayinda.length} bölüm</span>` : ""}
               ${s.okunma ? html`<span>${ik("goz")}${sayi(s.okunma)} ${dikey ? "izlenme" : "okunma"}</span>` : ""}
               <span>${ik("zil")}<span data-abone-sayi="${s.id}">${sayi(s.abone_sayisi)}</span> abone</span>
             </div>
@@ -627,20 +646,14 @@ async function kilitSayfasi(c, s, b, e) {
   });
 }
 
-function geriSayim(s, b, sonraki, erisim, simdi = Date.now()) {
-  const sayac = (baslik, zaman, yol) => html`<div class="geri-sayim">${ik("saat")}<div>
-    <span>${baslik}</span><time datetime="${new Date(zaman).toISOString()}" data-sayac="${zaman}" data-simdi="${simdi}">${kalan(zaman - simdi)}</time>
-    <a href="${yol}" hidden>${sonraki ? "Bölüme git" : "Yayın takvimine bak"}</a></div></div>`;
-  if (sonraki) {
-    if (!["yakinda", "erken"].includes(erisim.tur)) return "";
-    const etiket = erisim.tur === "erken" ? "Ücretsiz yayına" : "Bölümün yayınına";
-    return sayac(`${etiket} kalan süre · ${tarihKisa(erisim.zaman)}, ${saat(erisim.zaman)} TSİ`, erisim.zaman, bolumUrl(s, sonraki));
-  }
-  if (s.durum !== "devam" || s.gun == null) return "";
-  const gun = (s.gun - trGun(simdi) + 7) % 7;
-  if (!gun && trGunAnahtari(b.yayin) !== trGunAnahtari(simdi)) return html`<p class="kucuk-not">Bugün yayın günü. Bölüm saati henüz belli değil.</p>`;
-  const gece = Date.parse(trGunAnahtari(simdi) + "T00:00:00+03:00") + (gun || 7) * GUN_MS;
-  return sayac("Yayın gününe kalan süre · Saat henüz belli değil", gece, seriUrl(s));
+function geriSayim(s, sonraki, erisim, simdi = Date.now()) {
+  if (!sonraki || !["yakinda", "erken"].includes(erisim.tur)) return "";
+  const etiket = erisim.tur === "erken" ? "Ücretsiz yayına" : "Bölümün yayınına";
+  const zaman = erisim.zaman;
+  return html`<div class="geri-sayim">${ik("saat")}<div>
+    <span>${etiket} kalan süre · ${tarihKisa(zaman)}, ${saat(zaman)} TSİ</span>
+    <time datetime="${new Date(zaman).toISOString()}" data-sayac="${zaman}" data-simdi="${simdi}">${kalan(zaman - simdi)}</time>
+    <a href="${bolumUrl(s, sonraki)}" hidden>Bölüme git</a></div></div>`;
 }
 
 export async function okuyucu(c, s, b, bolumler, acilanlar, { onizleme = false }) {
@@ -667,7 +680,7 @@ export async function okuyucu(c, s, b, bolumler, acilanlar, { onizleme = false }
 
   let siradaki;
   if (sonraki && sonrakiE.tur === "yakinda") {
-    siradaki = html`<div class="siradaki pasif"><img src="${bolumKucukUrl(c, s, sonraki)}" alt=""><div><small>Sıradaki bölüm</small><b>Bölüm ${sonraki.no}${sonraki.ad ? ` · ${sonraki.ad}` : ""}</b><span class="erisim yakinda">${ik("saat")}${tarihUzun(sonrakiE.zaman)}</span></div></div>`;
+    siradaki = html`<div class="siradaki pasif"><img src="${bolumKucukUrl(c, s, sonraki)}" alt=""><div><small>Sıradaki bölüm</small><b>Bölüm ${sonraki.no}${sonraki.ad ? ` · ${sonraki.ad}` : ""}</b><span class="erisim yakinda">${ik("saat")}Yakında</span></div></div>`;
   } else if (sonraki) {
     siradaki = html`<a class="siradaki" href="${bolumUrl(s, sonraki)}"><img src="${bolumKucukUrl(c, s, sonraki)}" alt=""><div><small>Sıradaki bölüm</small><b>Bölüm ${sonraki.no}${sonraki.ad ? ` · ${sonraki.ad}` : ""}</b>${erisimEtiketi(c, sonrakiE) || html`<span class="erisim ucretsiz">Ücretsiz</span>`}</div></a>`;
   } else {
@@ -728,7 +741,7 @@ export async function okuyucu(c, s, b, bolumler, acilanlar, { onizleme = false }
             ${aboneButon(s, abone)}
           </div>
           ${siradaki}
-          ${onizleme ? "" : geriSayim(s, b, sonraki, sonrakiE)}
+          ${onizleme ? "" : geriSayim(s, sonraki, sonrakiE)}
           ${onizleme ? "" : html`<a href="${k ? "/oduller#bildirimler" : "/giris?devam=/oduller"}" class="vurgu okur-bag">${ik("zil")}Bildirimler ve okuma serim</a>`}
           ${genel ? html`<p class="kucuk-not"><a class="vurgu" href="${seriUrl(s)}">${s.ad} · Tüm bölümler</a>
             ${!sonraki || !sonrakiE.acik ? html` · <a class="vurgu" href="/blog/webtoon-onerileri">Yeni bir webtoon seç</a>` : ""}</p>` : ""}

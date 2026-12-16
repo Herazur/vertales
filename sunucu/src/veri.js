@@ -72,14 +72,21 @@ export async function erkenWebtoonBolumleri(env, simdi, kullaniciId, sinir = 3) 
   return results;
 }
 
-export async function sonWebtoonBolumleri(env, simdi, sinir = 3, atla = 0) {
-  const { results } = await env.DB.prepare(
-    `SELECT b.id, b.seri_id, b.no, b.ad, COALESCE(b.serbest, b.yayin) AS yayin, b.kucuk
+export async function sonWebtoonBolumleri(env, simdi, { sinir = 3, atla = 0, seriBasinaBir = false } = {}) {
+  // Ana sayfada sınırı farklı serilere uygula. Arşivde tüm ücretsiz bölümler sıralanır.
+  const adaylar = `SELECT b.id, b.seri_id, b.no, b.ad, COALESCE(b.serbest, b.yayin) AS yayin, b.kucuk
      FROM bolumler b JOIN seriler s ON s.id = b.seri_id
      WHERE s.bicim = 'webtoon' AND s.durum NOT IN ('taslak', 'yakinda')
        AND b.durum = 'yayinda' AND b.yayin <= ?1
-       AND (b.erisim = 'ucretsiz' OR (b.erisim = 'erken' AND COALESCE(b.serbest, b.yayin) <= ?1))
-     ORDER BY COALESCE(b.serbest, b.yayin) DESC, b.no DESC, b.id DESC LIMIT ?2 OFFSET ?3`
+       AND (b.erisim = 'ucretsiz' OR (b.erisim = 'erken' AND COALESCE(b.serbest, b.yayin) <= ?1))`;
+  const sira = "yayin DESC, no DESC, id DESC";
+  const secim = seriBasinaBir
+    ? `SELECT id, seri_id, no, ad, yayin, kucuk FROM (
+         SELECT *, ROW_NUMBER() OVER (PARTITION BY seri_id ORDER BY ${sira}) AS rn FROM (${adaylar})
+       ) WHERE rn = 1`
+    : `SELECT * FROM (${adaylar})`;
+  const { results } = await env.DB.prepare(
+    `${secim} ORDER BY ${sira} LIMIT ?2 OFFSET ?3`
   ).bind(simdi, sinir, atla).all();
   return results;
 }
