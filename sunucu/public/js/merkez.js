@@ -112,7 +112,7 @@ let changed=false,anim=0,last=0,rest=0,active=Date.now(),next=0,interacted=false
 function apply(){
  const p=pos();
  pages.style.filter='brightness('+prefs.isik+'%)'+(prefs.ton===1?' sepia(.25)':prefs.ton===2?' brightness(.7)':'');
- pages.style.width='min('+prefs.zoom+'vw,'+(8*prefs.zoom)+'px)';
+ pages.style.width='min('+prefs.zoom+'%,'+(8*prefs.zoom)+'px)';
  pages.style.maxWidth='none';
  read.style.overflowX='auto';
  for(const key of Object.keys(prefs)){

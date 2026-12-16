@@ -391,6 +391,37 @@ main { min-height: calc(100vh - var(--header-h)); padding-bottom: 24px; }
   .vitrin .adet .ikon { display: none; }
 }
 
+/* Abonelik düğmesi tablette tek başına ikinci satıra düşmesin. */
+@media (min-width: 761px) and (max-width: 1150px) {
+  .vitrin .eylem:has(button) { display: grid; grid-template-columns: minmax(0, 1fr) 44px; }
+  .vitrin .eylem:has(button) .btn-ana:has(+ a) { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  /* Yatay afişteki iki yüzü de göster, seçim düğmelerini görselin altında tut. */
+  .vitrin .npc .vitrin-arka img { object-fit: contain; object-position: center top; }
+  .vitrin .npc .kap { padding-top: 56vw; }
+  .vitrin:has(.vitrin-gez:not([hidden])) .npc .kap { padding-top: calc(56vw + 54px); }
+  .vitrin:has(.npc:not([hidden])) .vitrin-gez { top: 56vw; }
+  .vitrin:has(.npc:not([hidden])) .vitrin-sec { flex-direction: row; margin-inline: auto; gap: 6px; }
+  .vitrin:has(.npc:not([hidden])) .vitrin-sec [data-sec] { transform: none; }
+  .vitrin .eylem a.btn { min-width: 0; }
+  .ana-govde .ana-devam { margin-top: 20px; }
+}
+@media (max-width: 760px) and (max-height: 740px) {
+  .vitrin:has(+ .ana-govde .ana-devam) .vitrin-seri:not(.npc) .kap { padding-block: 164px 4px; }
+  .vitrin:has(+ .ana-govde .ana-devam) .ozet { display: none; }
+  .ana-govde .ana-devam { margin-top: 10px; }
+  .ana-devam .bolum-bas h2 { font-size: 16px; }
+  .ana-devam .devam-raf { grid-auto-columns: min(95%, 320px); }
+  .ana-devam .devam { grid-template-columns: 52px minmax(0, 1fr); padding: 8px; }
+  .ana-devam .devam img { width: 52px; height: 52px; }
+  .ana-devam .bolum-bas { margin-bottom: 8px; }
+}
+
+@media (min-width: 1151px) and (max-height: 800px) {
+  .ana-govde .ana-devam { margin-top: 20px; }
+}
+
 /* Son bölümler ve haftalık program */
 .ana-yayinlar { display: grid; gap: clamp(24px, 3vw, 46px); margin-top: 22px; }
 .ana-yayinlar > * { min-width: 0; }
@@ -712,6 +743,14 @@ main { min-height: calc(100vh - var(--header-h)); padding-bottom: 24px; }
 .liste-ust a { display: inline-flex; gap: 6px; align-items: center; color: var(--text-2); font-weight: 700; }
 
 .bolum-liste { display: grid; gap: 8px; }
+.liste-ust a { min-height: 44px; }
+.planli-bolum {
+  display: flex; align-items: center; gap: 12px; padding: 14px;
+  background: var(--accent-soft); border-radius: 12px; overflow-wrap: anywhere;
+}
+.planli-bolum .ikon { flex: none; color: var(--accent-2); }
+.planli-bolum time { display: block; font-size: 13px; color: var(--text-2); margin-top: 4px; }
+.planli-bolum:hover b { color: var(--accent-2); }
 .bolum-satir {
   display: grid; grid-template-columns: clamp(64px, 12vw, 110px) minmax(0, 1fr) auto; gap: clamp(8px, 1.6vw, 14px); align-items: center;
   padding: 9px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface);

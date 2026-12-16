@@ -67,7 +67,9 @@ test("yayın günü tahmini, kesin tarih ve tamamlanan seri", async t => {
   katalog(o.sqlite);
   t.mock.method(Date,"now",()=>zaman);
   const son = async () => (await o.get("/seri/deneme/2")).text();
-  assert.match(await son(), /Yayın gününe kalan süre/);
+  const belirsiz = await son();
+  assert.match(belirsiz, /Yeni bölüm her Çarşamba/);
+  assert.doesNotMatch(belirsiz, /data-sayac/);
   o.sqlite.exec("UPDATE seriler SET durum='tamamlandi'");
   assert.doesNotMatch(await son(),/data-sayac/);
   o.sqlite.prepare("UPDATE bolumler SET durum='yayinda',yayin=? WHERE no=3").run(zaman+60000);
