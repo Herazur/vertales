@@ -14,6 +14,27 @@ export function tick(j: Journal, id: number, seconds: number, time = Date.now())
   for (const k of Object.keys(days)) if (k < stamp(time - 370 * dayMs)) delete days[k];
   return { ...j, days };
 }
+// The mobile API accepts a rolling 30-day window with at most 24 hours a day per device.
+export function transferTime(guest: Journal, account: Journal, totals: Record<string, number>, now: number) {
+  const from = stamp(now - 29 * dayMs), today = stamp(now);
+  const minutes = { ...totals }, days = { ...account.days };
+  const kept: Journal['days'] = {};
+  let seconds = 0;
+  for (const [date, day] of Object.entries(guest.days)) {
+    const amount = date >= from && date <= today
+      ? Math.min(day.seconds, Math.max(0, 86400 - (minutes[date] || 0))) : 0;
+    if (day.seconds > amount) kept[date] = { ...day, seconds: day.seconds - amount };
+    if (!amount) continue;
+    seconds += amount;
+    minutes[date] = (minutes[date] || 0) + amount;
+    const previous = days[date] ?? { seconds: 0, chapters: [] };
+    days[date] = {
+      seconds: previous.seconds + amount,
+      chapters: [...new Set([...previous.chapters, ...day.chapters])],
+    };
+  }
+  return { minutes, seconds, journal: { ...account, days }, remaining: { ...guest, days: kept } };
+}
 export function report(j: Journal, time = Date.now()) {
   const today = stamp(time),
     day = localDate(time);

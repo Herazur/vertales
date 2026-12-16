@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 module.exports = ({ config }) => {
-  // Apple profilinde bu yetki etkinleştirildikten sonra HTTPS bağlantılarını aç.
-  if (process.env.VERTALES_IOS_ASSOCIATED_DOMAINS !== '1') delete config.ios.associatedDomains;
+  // Only opt out for development profiles without the Associated Domains entitlement.
+  if (process.env.VERTALES_IOS_ASSOCIATED_DOMAINS === '0') delete config.ios.associatedDomains;
   const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID || config.extra.eas.projectId;
   const services =
     process.env.GOOGLE_SERVICES_JSON ||

@@ -1,6 +1,7 @@
+import { showAlert } from './alerts';
 import { translate } from './language';
 import { options } from './preferences';
-import { Alert, AppState, Linking, TextInput, Platform, View } from 'react-native';
+import { AppState, Linking, TextInput, Platform, View } from 'react-native';
 import React, { useCallback, useEffect, useState } from 'react';
 import * as IAP from 'expo-iap';
 import type { Market } from './model';
@@ -10,6 +11,7 @@ import { Button, C, Section, styles as u, T } from './ui';
 
 import { settleQueue } from './recovery';
 import { coinOption, playRequest } from './playOption';
+import { subscriptions } from './storeLinks';
 import { purchaseNotice } from './billingMessage';
 
 let lastNotice = { text: '', time: 0 };
@@ -18,7 +20,7 @@ function notifyPurchaseError(error: unknown) {
   const text = purchaseNotice(error, Platform.OS === 'android', english);
   if (!text || (text === lastNotice.text && Date.now() - lastNotice.time < 1200)) return;
   lastNotice = { text, time: Date.now() };
-  Alert.alert(english ? 'Store' : 'Mağaza', text);
+  showAlert(english ? 'Store' : 'Mağaza', text);
 }
 const subscription = 'com.vertales.app.premium.monthly';
 const pending = new Map<string, Promise<void>>();
@@ -114,9 +116,7 @@ export function MarketButtons({ market }: { market: Market }) {
       {!hasLocked&&<View style={u.block}><T>Şu anda jetonla açabileceğin kilitli bölüm yok. Yeni bölümler yayımlandığında jetonlarını kullanabilirsin.</T></View>}
       {!!market.ilk && (
         <View style={u.block}>
-          <T bold color={C.gold}>
-            İlk jeton alımında %{market.ilk} ekstra jeton
-          </T>
+          <T bold color={C.gold}>{`İlk jeton alımında %${market.ilk} ekstra jeton`}</T>
         </View>
       )}
       <View style={u.block}>
@@ -148,7 +148,7 @@ export function MarketButtons({ market }: { market: Market }) {
                     google = playRequest(product, latest, market.kod);
                     if (!google) {
                       fail(true);
-                      Alert.alert('Google Play', 'Paket bilgisi değişti. Güncel fiyatı kontrol edip yeniden seç.');
+                      showAlert('Google Play', 'Paket bilgisi değişti. Güncel fiyatı kontrol edip yeniden seç.');
                       return;
                     }
                   }
@@ -178,15 +178,13 @@ export function MarketButtons({ market }: { market: Market }) {
             try {
               const r = await recover();
               await refresh();
-              Alert.alert(
+              showAlert(
                 'Cüzdan',
-                r.ok +
-                  ' doğrulandı · ' +
-                  r.waiting +
-                  ' bekliyor · ' +
-                  (r.failed + r.skipped) +
-                  ' tamamlanamadı.' +
-                  (r.failed ? '\nSatın aldığın hesapla tekrar dene. Yeniden ödeme yapma.' : ''),
+                options().lang === 'en'
+                  ? `${r.ok} verified · ${r.waiting} pending · ${r.failed + r.skipped} incomplete.` +
+                    (r.failed ? '\nTry the account you used for the purchase. Do not pay again.' : '')
+                  : `${r.ok} doğrulandı · ${r.waiting} bekliyor · ${r.failed + r.skipped} tamamlanamadı.` +
+                    (r.failed ? '\nSatın aldığın hesapla tekrar dene. Yeniden ödeme yapma.' : ''),
               );
             } catch (e) {
               showError(e);
@@ -222,6 +220,8 @@ export async function premiumUnlock(bolum: number) {
 }
 function Membership({ market }: { market: Market }) {
   const [product, set] = useState<IAP.ProductSubscription>();
+  const [attempt, retry] = useState(0);
+  const [loading, setLoading] = useState(true);
   const [busy, lock] = useState(false);
   useEffect(() => {
     let live = true;
@@ -231,11 +231,12 @@ function Membership({ market }: { market: Market }) {
         const result = products?.find((p) => p.id === subscription);
         if (live && result?.type === 'subs') set(result);
       })
-      .catch(() => {});
+      .catch(() => { if (live) set(undefined); })
+      .finally(() => { if (live) setLoading(false); });
     return () => {
       live = false;
     };
-  }, []);
+  }, [attempt]);
   const premium = market.premium!;
   const active = premium.bitis > useReader().data.zaman;
   const offer =
@@ -275,7 +276,9 @@ function Membership({ market }: { market: Market }) {
         </T>
         {active ? (
           <T color={C.gold}>
-            {new Date(premium.bitis).toLocaleDateString('tr-TR')} tarihine kadar ·{' '}
+            {options().lang === 'en'
+              ? `Until ${new Date(premium.bitis).toLocaleDateString('en-GB')} · `
+              : `${new Date(premium.bitis).toLocaleDateString('tr-TR')} tarihine kadar · `}
             {premium.hak ? '1 hak var' : 'Bugün kullanıldı'}
           </T>
         ) : product && (Platform.OS === 'ios' || offer) ? (
@@ -284,8 +287,20 @@ function Membership({ market }: { market: Market }) {
             label={(offer?.displayPrice || product.displayPrice) + ' / ay · Abone ol'}
             press={purchase}
           />
+        ) : loading ? (
+          <T>Bağlanıyor…</T>
         ) : (
-          <T>Mağazadan fiyat alınamadı.</T>
+          <>
+            <T>Mağazadan fiyat alınamadı.</T>
+            <Button
+              secondary
+              label="Mağazaya yeniden bağlan"
+              press={() => {
+                setLoading(true);
+                retry((i) => i + 1);
+              }}
+            />
+          </>
         )}
         <Button
           secondary
@@ -295,7 +310,7 @@ function Membership({ market }: { market: Market }) {
             act(async () => {
               await verify(await activeSubscription());
               await refresh();
-              Alert.alert('Üyelik doğrulandı');
+              showAlert('Üyelik doğrulandı');
             })
           }
         />
@@ -303,13 +318,7 @@ function Membership({ market }: { market: Market }) {
           secondary
           label="Aboneliği yönet"
           press={() =>
-            void Linking.openURL(
-              Platform.OS === 'ios'
-                ? 'https://apps.apple.com/account/subscriptions'
-                : 'https://play.google.com/store/account/subscriptions?sku=' +
-                    subscription +
-                    '&package=com.vertales.app',
-            ).catch(showError)
+            void Linking.openURL(subscriptions[Platform.OS === 'ios' ? 'ios' : 'android']).catch(showError)
           }
         />
         <View style={u.row}>
@@ -350,7 +359,7 @@ export function Promo() {
           act(async () => {
             await mutation('promo', { kod });
             type('');
-            Alert.alert('Jetonlar eklendi');
+            showAlert('Jetonlar eklendi');
           })
         }
       />

@@ -24,7 +24,8 @@ export default function Journey() {
     .filter((s) => tracked.includes(s.id))
     .flatMap((s) => s.bolumler.map((b) => ({ s, b })))
     .sort((a, b) => b.b.yayin - a.b.yayin);
-  const unread=(x:typeof feed[number])=>cloud?!cloud.read.includes(x.b.id)&&(!out.seen||x.b.yayin>out.seen):x.b.yayin>j.seen;
+  const seenThrough = Math.max(j.seen, out.seen || 0);
+  const unread = ({ b }: typeof feed[number]) => b.yayin > seenThrough && !cloud?.read.includes(b.id);
   return (
     <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 48 }}>
       <Head title="Okuma günlüğü" back={nav.back} />

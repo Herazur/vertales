@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterShelf, libraryShelves } from '../src/model.ts';
+import { filterShelf, libraryShelves, resume } from '../src/model.ts';
 import { translate } from '../src/language.ts';
 
 const list = [
@@ -60,4 +60,19 @@ test('İndirilenler ve açılanlar bölüm bazında kalır, sahneler seri ve bö
   assert.deepEqual(unlocked.map((x) => x.b.id), [2, 4]);
   assert.deepEqual(scenes.map((x) => x.scene.position), [0, 0.55]);
   assert.equal(filterShelf(downloads, '', 'done', 'default')[0].b.id, 1);
+});
+
+test('Ana sayfa ve kitaplık, tamamlanan bölümleri atlayarak aynı yerden devam eder', () => {
+  for (const s of [list[0], list[1], list[3], {
+    ...list[0],
+    bolumler: [
+      { id: 1, no: 1, yayin: 1, guncelleme: 9, en_fazla: 1 },
+      { id: 2, no: 2, yayin: 2, guncelleme: 6, en_fazla: 1 },
+      { id: 3, no: 3, yayin: 3 },
+    ],
+  }]) {
+    const target = libraryShelves([s], [], [], []).history[0].b;
+    assert.equal(resume(s), target);
+    if (s.bolumler.length === 3) assert.equal(target.no, s === list[0] ? 2 : 3);
+  }
 });

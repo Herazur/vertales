@@ -30,3 +30,10 @@ Node 22 ile `npm ci` çalıştır. Yerel Worker için `EXPO_PUBLIC_API_URL=http:
 - Android yeniden üretiminde Firebase projesinin `google-services.json` dosyasını yerelde sağla. `npx expo prebuild --platform android --no-install` ardından `./scripts/android-test.ps1 -Upload` kullan. Aynı uygulama için mevcut yükleme anahtarını koru ve sonraki Play yüklemesinden önce sürüm kodunu artır.
 - `./scripts/ios-store.ps1` üretim derlemesini başlatır. İmzalama dosyaları Windows kullanıcısının özel klasöründe tutulur. Parolalar DPAPI ile korunur. Bunlar kaynak arşivinde bulunmaz.
 - `scripts/catalog.mjs` başlangıç kataloğunu, `scripts/icons.mjs` simgeleri, `scripts/store-assets.mjs` Android mağaza görsellerini oluşturur. Son betik `build/release-*.png` ekran çekimlerini kullanır.
+
+## Mobil sürüm kontrolleri
+
+- `npm test`, `npm run typecheck` ve `npm run lint` ile mobil kontrolleri çalıştır. Bildirim arşivini sunucu tarafında sınamak için `sunucu` dizininde `node --test tests/mobil.test.mjs` çalıştır.
+- iOS için `applinks:vertales.com` varsayılan olarak açıktır. Üretimde Apple Developer hesabında Associated Domains yetkisini ve yerel imzalama profilinin bu yetkiyi içerdiğini kontrol et. Eski geliştirme profilleri için `VERTALES_IOS_ASSOCIATED_DOMAINS=0` kullanılabilir. İmzalı uygulamada bir `https://vertales.com/seri/...` bağlantısını Mesajlar üzerinden doğrula.
+- Uygulama mağazada hedef ülkede yayımlandıktan sonra ilgili sürüm uyarısını aç. Güncelleme bağlantısı 404 veya 410 dönerse uygulama destek seçeneği sunar. Abonelik yenilemesinin iptali satın alma yapılan mağazadan yönetilir.
+- Misafir aktarımı son 30 günlük süreyi hesapla eşitler. Bu aralığın dışındaki veya günlük sınıra sığmayan süre cihazdaki misafir günlüğünde kalır. Aktarım ve senkronizasyonu iki cihazda, bildirimleri yeni bir bölüm yayımlandığında sınamak gerekir.

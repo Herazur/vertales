@@ -58,9 +58,18 @@ export async function okurIslem(c,id,islem,v){
  case 'tik':
   if(!Number.isSafeInteger(v.duyuru))return hata();
   await run(`INSERT OR IGNORE INTO web_tik SELECT ?1,?2 WHERE EXISTS(SELECT 1 FROM web_gonderim g JOIN okur_kanallari k ON k.id=g.kanal WHERE g.duyuru=?1 AND k.kullanici_id=?2)`,v.duyuru,id);break;
- case 'gor':
+ case 'gor': {
   if(!Number.isSafeInteger(v.bolum))return hata();
-  await run(`INSERT OR IGNORE INTO okur_goruldu SELECT ?1,id,?2 FROM (${mesajlar}) WHERE (?3=0 OR id=?3) AND yayin<=?4`,id,t,v.bolum,Number.isSafeInteger(v.once)?Math.min(t,v.once):t);break;
+  // Mobil bildirim listesi, takipten önce yayımlanmış bölümleri de gösterir.
+  const arsiv = v.arsiv === true && v.bolum === 0;
+  const sinir = Number.isSafeInteger(v.once) ? Math.min(t,v.once) : t;
+  await run(`INSERT OR IGNORE INTO okur_goruldu
+    SELECT ?1,b.id,?2 FROM abonelikler a
+    JOIN seriler s ON s.id=a.seri_id JOIN bolumler b ON b.seri_id=s.id
+    WHERE a.kullanici_id=?1 AND ${gorunur} AND (?3=0 OR b.id=?3)
+      AND b.yayin<=?4 AND (?5=1 OR b.yayin>=a.olusturma)`,id,t,v.bolum,sinir,arsiv?1:0);
+  break;
+ }
  case 'sure':
   await run(`INSERT INTO okur_sure VALUES(?,?,30,?) ON CONFLICT(okur,gun) DO UPDATE SET saniye=saniye+30,son=excluded.son WHERE son<=excluded.son-29000 AND saniye<86400`,id,gun,t);break;
  case 'sahne':case 'kaldir':

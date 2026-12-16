@@ -44,6 +44,11 @@ export async function checkConnection() {
   if (options().wifi && (await getNetworkStateAsync()).type !== NetworkStateType.WIFI)
     throw Error('İndirmek için Wi-Fi bağlantısı gerekli.');
 }
+export class StorageLimitError extends Error {
+  constructor() {
+    super('İndirme sınırına ulaştın. Ayarlardan yer aç veya sınırı artır.');
+  }
+}
 export async function download(
   session: Session | null,
   id: number,
@@ -61,10 +66,26 @@ export async function download(
     dir.create({ intermediates: true });
     await plan.write(signature);
   }
-  let next = 0,
-    done = 0;
+  // Count existing partials once, then share a single byte budget across the three workers.
+  for (const file of dir.list()) {
+    if (file instanceof File && file.name.endsWith('.part')) file.delete();
+  }
+  const initial = storageBytes(account);
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  const limit = () => options().limit * 1048576;
+  const sizes = new Map<number, number>();
+  let used = initial, next = 0, done = 0, full = false;
+  const reserve = (i: number, size: number) => {
+    used += size - (sizes.get(i) || 0);
+    sizes.set(i, size);
+    if (used > limit()) {
+      full = true;
+      stop();
+    }
+  };
   const worker = async () => {
-    while (next < pages.length && !signal.aborted) {
+    while (next < pages.length && !controller.signal.aborted) {
       const i = next++;
       const target = new File(dir, i + '.img');
       if (target.exists && target.size > 0) {
@@ -74,23 +95,41 @@ export async function download(
       if (target.exists) target.delete();
       await checkConnection();
       const part = new File(dir, i + '.part');
-      if (part.exists) part.delete();
-      await File.downloadFileAsync(media(pages[i].anahtar), part, {
-        headers: headers(session),
-        signal,
-      });
-      if (!part.exists || !part.size || signal.aborted) throw Error('Dosya eksik.');
-      await part.move(target);
+      try {
+        await File.downloadFileAsync(media(pages[i].anahtar), part, {
+          headers: headers(session),
+          signal: controller.signal,
+          onProgress: ({ bytesWritten, totalBytes }) => reserve(i, Math.max(bytesWritten, totalBytes)),
+        });
+        if (!part.exists || !part.size) throw Error('Dosya eksik.');
+        reserve(i, part.size);
+        if (controller.signal.aborted) return;
+        await part.move(target);
+      } finally {
+        // move() changes the File object's path. Only remove the temporary path.
+        const leftover = new File(dir, i + '.part');
+        if (leftover.exists) leftover.delete();
+      }
       onProgress(++done / pages.length);
     }
   };
-  {
-    const results = await Promise.allSettled([worker(), worker(), worker()]);
+  signal.addEventListener('abort', stop);
+  try {
+    if (signal.aborted) stop();
+    if (initial > limit()) full = true;
+    const results = full ? [] : await Promise.allSettled([worker(), worker(), worker()]);
+    if (full) throw new StorageLimitError();
     if (signal.aborted || results.some((r) => r.status === 'rejected') || done !== pages.length)
       throw Error('İndirme tamamlanamadı. Bağlantını ve boş alanı kontrol et.');
-    await new File(dir, 'pages.json').write(JSON.stringify(pages));
+    await new File(dir, 'pages.json').write(signature);
+    if (storageBytes(account) > limit()) throw new StorageLimitError();
     if (signal.aborted) throw Error('İndirme iptal edildi.');
     remove(account, id);
     await dir.move(folder(account, id));
+  } catch (err) {
+    if (err instanceof StorageLimitError && dir.exists) dir.delete();
+    throw err;
+  } finally {
+    signal.removeEventListener('abort', stop);
   }
 }

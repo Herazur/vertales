@@ -1,5 +1,6 @@
+import { showAlert } from './alerts';
+import { transferMessage } from './language';
 import { useSyncExternalStore } from 'react';
-import { Alert } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import Storage from '@react-native-async-storage/async-storage';
 import { clearAvatar } from './avatar';
@@ -11,7 +12,7 @@ import { addNetworkStateListener, getNetworkStateAsync,NetworkStateType } from '
 import { randomUUID } from 'expo-crypto';
 import { enqueue,mergeMarks,remoteJournal,type Outbox,type Scene,type Remote } from './sync';
 import { options, metric,change } from './preferences';
-import { fresh, stamp, tick, type Journal } from './activity';
+import { fresh, stamp, tick, transferTime, type Journal } from './activity';
 import { combinePending } from './recovery';
 import { PermissionDenied, pushToken } from './notifications';
 
@@ -61,7 +62,7 @@ export const currentSession = () => session;
 const accountId = () => session?.id ?? 0;
 export function showError(error: unknown) {
   if (error instanceof PermissionDenied) return;
-  Alert.alert('Vertales', error instanceof Error ? error.message : 'İşlem tamamlanamadı. Tekrar dene.');
+  showAlert('Vertales', error instanceof Error ? error.message : 'İşlem tamamlanamadı. Tekrar dene.');
 }
 let writes = Promise.resolve();
 function save(strict = false) {
@@ -72,14 +73,14 @@ function save(strict = false) {
   writes = next.catch(showError);
   return strict ? next : writes;
 }
-let controller: AbortController | undefined;
+let activeDownload: { controller: AbortController; skip: boolean } | undefined;
 let syncing: Promise<void> | undefined;
 let generation = 0;
 let clock = 0;
 async function activate(auth: Session | null) {
   if (auth && !/^\d+-\d+$/.test(auth.scope)) throw Error('Oturum verileri geçersiz.');
   generation++;
-  controller?.abort();
+  activeDownload?.controller.abort();
   syncing = undefined;
   session = auth;
   clock = 0;
@@ -106,7 +107,7 @@ export async function start() {
   }
 }
 async function reset(expired: boolean) {
-  controller?.abort();
+  activeDownload?.controller.abort();
   generation++;
   await SecureStore.deleteItemAsync(key);
   await writes;
@@ -117,7 +118,7 @@ async function reset(expired: boolean) {
   }
   await activate(null);
   if (expired)
-    Alert.alert(
+    showAlert(
       'Oturumun sona erdi',
       'İndirdiklerini görmek ve okumalarını eşitlemek için aynı hesapla tekrar giriş yap.',
     );
@@ -228,7 +229,8 @@ export async function login(
   }
   if (!auth) return false;
   const fromGuest =
-    !session && (state.marks.length || state.follows.length || Object.keys(state.pending).length)
+    !session && (state.marks.length || state.follows.length || Object.keys(state.pending).length ||
+      Object.keys(state.journal.days).length)
       ? { local: state, name: cacheKey() }
       : null;
   await writes;
@@ -237,13 +239,13 @@ export async function login(
   await refresh();
   if (fromGuest && session === auth) {
     const { local, name } = fromGuest;
+    const preview = transferTime(local.journal, state.journal, state.out.minutes, Date.now() + clock);
+    const positions = Object.keys(local.pending).length;
+    if (!preview.seconds && !positions && !local.marks.length && !local.follows.length) return true;
     const yes = await new Promise<boolean>((resolve) =>
-      Alert.alert(
+      showAlert(
         'Misafir kitaplığını ekle?',
-        local.follows.length +
-          ' takip ve ' +
-          Object.keys(local.pending).length +
-          ' okuma konumu bu hesaba taşınacak. Yeni konumlar korunacak.',
+        transferMessage(options().lang, local.follows.length, positions, local.marks.length, preview.seconds),
         [
           { text: 'Ayrı tut', onPress: () => resolve(false) },
           { text: 'Taşı', onPress: () => resolve(true) },
@@ -252,12 +254,19 @@ export async function login(
       ),
     );
     if (yes && session === auth) {
+      const time = transferTime(local.journal, state.journal, state.out.minutes, Date.now() + clock);
       const pending = combinePending(state.pending, local.pending);
       for(const mark of local.marks)pendingMark(mark,false);
       const follows = [...new Set([...state.follows, ...local.follows])];
       emit({
         pending,
         follows,
+        journal: time.journal,
+        out: {
+          ...state.out,
+          minutes: time.minutes,
+          unsentSeconds: (state.out.unsentSeconds || 0) + time.seconds,
+        },
         marks: [
           ...state.marks,
           ...local.marks.filter(
@@ -267,7 +276,8 @@ export async function login(
         data: mergeProgress(state.data, pending),
       });
       await save(true);
-      await Storage.removeItem(name);
+      // Only discard the guest copy after the account data and its pending changes are durable.
+      await Storage.setItem(name, JSON.stringify({ ...empty, journal: time.remaining }));
       await refresh();
     }
   }
@@ -277,7 +287,8 @@ export async function logout() {
   if (!session) return;
   await refresh();
   if (!session) return;
-  if (Object.keys(state.pending).length || state.follows.length || state.out.queue.length || state.out.goals || state.out.prefs)
+  if (Object.keys(state.pending).length || state.follows.length || state.out.queue.length ||
+      state.out.goals || state.out.prefs || state.out.seen || state.out.unsentSeconds)
     throw Error('Okuma konumun henüz eşitlenmedi. İnternete bağlanıp tekrar dene.');
   try {
     await request('cikis', session, {});
@@ -335,24 +346,35 @@ export async function pages(b: Chapter) {
   const pages = fallback || (await request<{ sayfalar: Page[] }>('sayfalar?id=' + b.id, session)).sayfalar;
   return { pages: checkedPages(pages, b.id), local: false };
 }
-export function updateJournal(patch: Partial<Journal>) {
-  const journal={...state.journal,...patch},out={...state.out};
-  if(session){
-    if(patch.week||patch.month)out.goals={hafta:journal.week,ay:journal.month};
-    if(patch.seen)out.seen=Date.now()+clock;
+export function updateJournal(patch: Partial<Pick<Journal, 'week' | 'month' | 'seen'>>) {
+  const out = { ...state.out };
+  const journal = { ...state.journal, ...patch };
+  if (patch.seen !== undefined) journal.seen = Date.now() + clock;
+  if (session) {
+    if (patch.week !== undefined || patch.month !== undefined)
+      out.goals = { hafta: journal.week, ay: journal.month };
+    if (patch.seen !== undefined) out.seen = journal.seen;
   }
-  emit({journal,out});
+  emit({ journal, out });
   void save();
-  if(session&&(patch.week||patch.month||patch.seen))void refresh();
+  if (session) void refresh();
 }
+
 export function countReading(id: number, seconds: number) {
-  const key=stamp(Date.now()+clock);
-  if(session){
-    const minutes={...state.out.minutes,[key]:(state.out.minutes[key]||0)+seconds};
-    for(const d of Object.keys(minutes))if(d<stamp(Date.now()+clock-31*86400000))delete minutes[d];
-    emit({out:{...state.out,minutes}});
+  const now = Date.now() + clock;
+  const journal = tick(state.journal, id, seconds, now);
+  if (!session) {
+    emit({ journal });
+  } else {
+    const key = stamp(now), previous = state.out.unsentSeconds || 0;
+    const minutes = { ...state.out.minutes, [key]: (state.out.minutes[key] || 0) + seconds };
+    for (const d of Object.keys(minutes)) if (d < stamp(now - 31 * 86400000)) delete minutes[d];
+    const unsentSeconds = previous + seconds;
+    emit({ journal, out: { ...state.out, minutes, unsentSeconds } });
+    // The reader also flushes on close/background. A tick never changes goals or read status.
+    if (Math.floor(previous / 60) !== Math.floor(unsentSeconds / 60)) void refresh();
   }
-  updateJournal(tick(state.journal,id,seconds,Date.now()+clock));
+  void save();
 }
 export function saveMark(mark: Mark) {
   const previous=state.marks.find(m=>m===mark)||state.marks.find(m=>m.chapter===mark.chapter&&Math.abs(m.position-mark.position)<.002);
@@ -360,28 +382,40 @@ export function saveMark(mark: Mark) {
   emit({marks:previous?state.marks.filter(x=>x!==previous):[mark,...state.marks]});
   void save();if(session)void refresh();
 }
-export async function getDownload(b: Chapter,automatic=false) {
+export async function getDownload(b: Chapter, automatic = false): Promise<void> {
   if (state.transfer) {
-    if (state.transfer.id === b.id) controller?.abort();
-    else { const queued=state.waiting.includes(b.id);
-      emit({waiting:queued?state.waiting.filter(id=>id!==b.id):[...state.waiting,b.id]});
-      Alert.alert(queued?'Sıradan çıkarıldı':'İndirme sırasına eklendi');
+    if (state.transfer.id === b.id) {
+      if (activeDownload && !activeDownload.controller.signal.aborted) {
+        activeDownload.skip = true;
+        activeDownload.controller.abort();
+      }
+    } else {
+      const queued = state.waiting.includes(b.id);
+      emit({ waiting: queued ? state.waiting.filter((id) => id !== b.id) : [...state.waiting, b.id] });
+      showAlert(queued ? 'Sıradan çıkarıldı' : 'İndirme sırasına eklendi');
     }
     return;
   }
-  const abort = (controller = new AbortController());
+  const abort = new AbortController();
+  const current = { controller: abort, skip: false };
+  activeDownload = current;
+  const version = generation;
+  let quotaReached = false;
   const id = b.id,
     auth = session;
   emit({ transfer: { id, ratio: 0 } });
   const listener = addNetworkStateListener((n) => {
     if ((options().wifi||automatic) && n.type !== NetworkStateType.WIFI && !abort.signal.aborted) {
       abort.abort();
-      Alert.alert('İndirme duraklatıldı', 'Wi-Fi bağlantısı geri geldiğinde bölüme tekrar dokun.');
+      showAlert('İndirme duraklatıldı', 'Wi-Fi bağlantısı geri geldiğinde bölüme tekrar dokun.');
     }
   });
   try {
-    if(automatic&&(await getNetworkStateAsync()).type!==NetworkStateType.WIFI){abort.abort();return}
-    if(disk.storageBytes(auth)>=options().limit*1048576)throw Error('İndirme sınırına ulaştın. Ayarlardan yer aç veya sınırı artır.');
+    if (automatic && (await getNetworkStateAsync()).type !== NetworkStateType.WIFI) {
+      abort.abort();
+      return;
+    }
+    if (disk.storageBytes(auth) >= options().limit * 1048576) throw new disk.StorageLimitError();
     await disk.checkConnection();
     const book = await pages(b);
     if (abort.signal.aborted || auth !== session) return;
@@ -392,14 +426,22 @@ export async function getDownload(b: Chapter,automatic=false) {
     if (!abort.signal.aborted) metric('indirme');
     if (!abort.signal.aborted) emit({ downloads: [...new Set([...state.downloads, id])] });
   } catch (e) {
+    quotaReached = e instanceof disk.StorageLimitError;
     if (!abort.signal.aborted) showError(e);
   } finally {
     listener.remove();
-    if (controller === abort&&auth===session){
-      const [next,...rest]=state.waiting;
-      const book=state.data.katalog.flatMap(s=>s.bolumler).find(x=>x.id===next);
-      emit({transfer:null,waiting:abort.signal.aborted?[]:rest});
-      if(!abort.signal.aborted&&book)void getDownload(book,automatic);
+    if (activeDownload === current && version === generation && auth === session) {
+      activeDownload = undefined;
+      const proceed = !quotaReached && (!abort.signal.aborted || current.skip);
+      const chapters = state.data.katalog.flatMap((series) => series.bolumler);
+      const rest = proceed ? [...state.waiting] : [];
+      let book: Chapter | undefined;
+      while (rest.length && !book) {
+        const next = rest.shift();
+        book = chapters.find((item) => item.id === next && item.izin.acik && !state.downloads.includes(item.id));
+      }
+      emit({ transfer: null, waiting: rest });
+      if (book) await getDownload(book, automatic);
     }
   }
 }
@@ -429,13 +471,11 @@ export function removeAll() {
   emit({ downloads: [] });
 }
 export async function downloadSeries(s: Series) {
-  const version = generation;
-  for (const b of s.bolumler) {
-    if (version !== generation || state.transfer) break;
-    if (!b.izin.acik || state.downloads.includes(b.id)) continue;
-    await getDownload(b);
-    if (!state.downloads.includes(b.id)) break;
-  }
+  if (state.transfer) return;
+  const [first, ...rest] = s.bolumler.filter((b) => b.izin.acik && !state.downloads.includes(b.id));
+  if (!first) return;
+  emit({ waiting: rest.map((chapter) => chapter.id) });
+  await getDownload(first);
 }
 export function deleteDownload(id: number) {
   disk.remove(session, id);
@@ -457,15 +497,21 @@ async function syncDetails(auth:Session,version:number){
  const from=stamp(Date.now()+clock-29*86400000);
  const gunler=Object.entries(sent.minutes).filter(([d])=>d>=from&&d<=stamp(Date.now()+clock)).map(([gun,saniye])=>({gun,saniye:Math.min(86400,Math.floor(saniye))})).slice(-30);
  const isaret=sent.queue.slice(0,24);
- if(sent.seen)await request('gor',auth,{bolum:0,once:sent.seen});
+ if(sent.seen)await request('gor',auth,{bolum:0,once:sent.seen,arsiv:true});
  if(version!==generation)return;
  const r=await request<Remote>('esitle',auth,{isaret,sure:{cihaz:sent.device,gunler},tercih:sent.prefs,donem:sent.goals});
  if(version!==generation||session!==auth)return;
  const o=state.out,queue=o.queue.filter(x=>!isaret.includes(x));
- const out={...o,queue,goals:o.goals===sent.goals?undefined:o.goals,prefs:o.prefs===sent.prefs?undefined:o.prefs,seen:o.seen===sent.seen?undefined:o.seen};
+ const out = {
+   ...o, queue,
+   unsentSeconds: Math.max(0, (o.unsentSeconds || 0) - (sent.unsentSeconds || 0)),
+   goals: o.goals === sent.goals ? undefined : o.goals,
+   prefs: o.prefs === sent.prefs ? undefined : o.prefs,
+   seen: o.seen === sent.seen ? undefined : o.seen,
+ };
  const extra:Record<string,number>={};
  for(const [k,n] of Object.entries(o.minutes))extra[k]=n-(sent.minutes[k]||0);
  if(!out.prefs&&r.ayar.hiz)change({speed:r.ayar.hiz,continuous:!!r.ayar.sonraki,tone:r.ayar.ton||0});
  emit({out,detailPending:false,marks:mergeMarks(r,queue,state.marks),journal:remoteJournal(r,state.journal,extra,out.goals),cloud:r});
- if(queue.length)setTimeout(()=>{if(version===generation)void refresh()},1000);
+ if(queue.length || out.seen || out.goals || out.prefs)setTimeout(()=>{if(version===generation)void refresh()},1000);
 }

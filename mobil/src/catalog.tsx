@@ -1,8 +1,8 @@
+import { showAlert } from './alerts';
 import { translate } from './language';
 import { options, usePrefs } from './preferences';
 import React, { useState } from 'react';
 import {
-  Alert,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -296,7 +296,7 @@ function BookRow({
   );
 }
 const history = (list: Series[]) =>
-  list.filter((s) => latest(s)).sort((a, b) => latest(b).guncelleme! - latest(a).guncelleme!);
+  list.filter((s) => latest(s)).sort((a, b) => (latest(b)?.guncelleme ?? 0) - (latest(a)?.guncelleme ?? 0));
 export function Home({ nav }: { nav: Navigation }) {
   const { data, network, follows } = useReader();
   const suggestions = usePrefs().suggest ? recommend(data.katalog, data.hesap?.takip ?? follows) : [];
@@ -469,7 +469,8 @@ export function Explore({ nav }: { nav: Navigation }) {
   );
 }
 export function DownloadButton({ b }: { b: Chapter }) {
-  const { transfer, downloads } = useReader();
+  const { transfer, downloads, waiting } = useReader();
+  const queued = waiting.includes(b.id);
   const ready = downloads.includes(b.id);
   if (transfer?.id === b.id)
     return (
@@ -482,12 +483,12 @@ export function DownloadButton({ b }: { b: Chapter }) {
   return (
     <IconBtn
       icon={ready ? CircleCheck : Download}
-      color={ready ? C.accent : C.muted}
-      label={ready ? 'İndirmeyi sil' : 'Bölümü indir'}
+      color={ready || queued ? C.accent : C.muted}
+      label={ready ? 'İndirmeyi sil' : queued ? 'Sıradan çıkar' : 'Bölümü indir'}
       size={21}
       press={() =>
         ready
-          ? Alert.alert('İndirmeyi sil', 'Bu bölümün cihazdaki kopyası silinsin mi?', [
+          ? showAlert('İndirmeyi sil', 'Bu bölümün cihazdaki kopyası silinsin mi?', [
               { text: 'Vazgeç', style: 'cancel' },
               { text: 'Sil', style: 'destructive', onPress: () => deleteDownload(b.id) },
             ])
@@ -542,12 +543,14 @@ export function Detail({ s, nav }: { s: Series; nav: Navigation }) {
         {data.hesap && discount > 0 && locked.length > 1 && (
           <View style={u.block}>
             <T bold>
-              %{discount} indirim · Yayındaki {locked.length} kilitli bölüm
+              {options().lang === 'en'
+                ? `${discount}% off · ${locked.length} published locked chapters`
+                : `%${discount} indirim · Yayındaki ${locked.length} kilitli bölüm`}
             </T>
             <Button
               label={total + ' jetonla tümünü aç'}
               press={() =>
-                Alert.alert(
+                showAlert(
                   s.ad,
                   'Yayındaki ' +
                     locked.length +
@@ -603,7 +606,7 @@ export function Detail({ s, nav }: { s: Series; nav: Navigation }) {
                 : 'Açık bölümleri indir · ' + count
             }
             press={() =>
-              Alert.alert('Toplu indirme', count + ' bölüm indirilecek. Mobil veri kullanılabilir.', [
+              showAlert('Toplu indirme', count + ' bölüm indirilecek. Mobil veri kullanılabilir.', [
                 { text: 'Vazgeç' },
                 { text: 'İndir', onPress: () => void downloadSeries(s) },
               ])
