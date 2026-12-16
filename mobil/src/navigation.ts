@@ -1,5 +1,5 @@
+import { showAlert } from './alerts';
 import { useMemo } from 'react';
-import { Alert } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import type { Navigation } from './catalog';
 import { premiumUnlock } from './market';
@@ -40,7 +40,7 @@ export function useNav(): Navigation {
       const balance = data.hesap.jeton;
       const web=data.hesap.webHak;const member=web??data.hesap.magaza?.premium;
       const normal = () =>
-        Alert.alert('Bölüm ' + b.no + ' · ' + b.ad, 'Bakiyen ' + balance + ' jeton.' + date, [
+        showAlert('Bölüm ' + b.no + ' · ' + b.ad, 'Bakiyen ' + balance + ' jeton.' + date, [
           { text: 'Vazgeç', style: 'cancel' },
           ...(b.izin.tur === 'bekle' ? [{ text: 'Bilet kullan', onPress: () => pay('bilet') }] : []),
           ...(price
@@ -52,7 +52,7 @@ export function useNav(): Navigation {
             : []),
         ]);
       if (member?.hak && member.bitis > Date.now()) {
-        Alert.alert('Premium hakkın', 'Bugünkü ücretsiz hakkınla bu bölümü açabilirsin.', [
+        showAlert('Premium hakkın', 'Bugünkü ücretsiz hakkınla bu bölümü açabilirsin.', [
           { text: 'Vazgeç', style: 'cancel' },
           { text: 'Diğer seçenekler', onPress: normal },
           {

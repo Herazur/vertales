@@ -15,7 +15,8 @@ import {profil} from './mobil-profil.js';
 const all=async(db,sql,...args)=>(await db.prepare(sql).bind(...args).all()).results;
 const uygun="s.durum IN ('devam','tamamlandi') AND s.bicim='webtoon'";
 const gorunur=`${uygun} AND b.durum='yayinda' AND b.yayin<=?2 AND b.sayfa_sayisi>0`;
-const mesajlar=`SELECT b.id,b.no,b.yayin,s.ad,s.slug,g.zaman FROM abonelikler a JOIN seriler s ON s.id=a.seri_id JOIN bolumler b ON b.seri_id=s.id LEFT JOIN okur_goruldu g ON g.bolum=b.id AND g.okur=a.kullanici_id WHERE a.kullanici_id=?1 AND ${gorunur} AND b.yayin>=a.olusturma`;
+const tumMesajlar=`SELECT b.id,b.no,b.yayin,s.ad,s.slug,g.zaman FROM abonelikler a JOIN seriler s ON s.id=a.seri_id JOIN bolumler b ON b.seri_id=s.id LEFT JOIN okur_goruldu g ON g.bolum=b.id AND g.okur=a.kullanici_id WHERE a.kullanici_id=?1 AND ${gorunur}`;
+const mesajlar=tumMesajlar+" AND b.yayin>=a.olusturma";
 const simgeler=['🌙','🌊','🦊','🌿','🐈','🪐'];
 export function avatar(s,ad){
  return s?.startsWith('data:image/jpeg;base64,')?html`<img class="vt-pic" src="${s}" alt="">`:simgeler.includes(s)?s:ad.charAt(0).toLocaleUpperCase('tr');
@@ -58,9 +59,15 @@ export async function okurIslem(c,id,islem,v){
  case 'tik':
   if(!Number.isSafeInteger(v.duyuru))return hata();
   await run(`INSERT OR IGNORE INTO web_tik SELECT ?1,?2 WHERE EXISTS(SELECT 1 FROM web_gonderim g JOIN okur_kanallari k ON k.id=g.kanal WHERE g.duyuru=?1 AND k.kullanici_id=?2)`,v.duyuru,id);break;
- case 'gor':
+ case 'gor': {
   if(!Number.isSafeInteger(v.bolum))return hata();
-  await run(`INSERT OR IGNORE INTO okur_goruldu SELECT ?1,id,?2 FROM (${mesajlar}) WHERE (?3=0 OR id=?3) AND yayin<=?4`,id,t,v.bolum,Number.isSafeInteger(v.once)?Math.min(t,v.once):t);break;
+  // Mobil bildirim listesi, takipten önce yayımlanmış bölümleri de gösterir.
+  const kapsam = v.arsiv === true && v.bolum === 0 ? tumMesajlar : mesajlar;
+  const sinir = Number.isSafeInteger(v.once) ? Math.min(t,v.once) : t;
+  await run(`INSERT OR IGNORE INTO okur_goruldu SELECT ?1,id,?2 FROM (${kapsam})
+    WHERE (?3=0 OR id=?3) AND yayin<=?4`,id,t,v.bolum,sinir);
+  break;
+ }
  case 'sure':
   await run(`INSERT INTO okur_sure VALUES(?,?,30,?) ON CONFLICT(okur,gun) DO UPDATE SET saniye=saniye+30,son=excluded.son WHERE son<=excluded.son-29000 AND saniye<86400`,id,gun,t);break;
  case 'sahne':case 'kaldir':

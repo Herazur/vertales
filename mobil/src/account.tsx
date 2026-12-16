@@ -1,3 +1,4 @@
+import { showAlert } from './alerts';
 import { translate } from './language';
 import { options, change, usePrefs } from './preferences';
 import { Image } from 'expo-image';
@@ -5,7 +6,6 @@ import { avatarFile } from './avatar';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -44,6 +44,7 @@ import { hasReminder, reminder } from './notifications';
 import type { Identity } from './model';
 import { IdentityButtons } from './identity';
 import { RewardTest } from './RewardTest';
+import { subscriptions } from './storeLinks';
 import { Promo, MarketButtons } from './market';
 import { request, origin } from './api';
 import { Pull, type Navigation } from './catalog';
@@ -165,7 +166,7 @@ export function Login({ nav }: Props) {
           onPress={() =>
             void act(async () => {
               if (!data.ozellik?.eposta) {
-                Alert.alert(
+                showAlert(
                   'Şifremi unuttum',
                   'Kayıtlı adresinden iletisim@vertales.com adresine yaz. Şifreni kimseyle paylaşma.',
                   [{ text: 'Kapat' }, { text: 'Destek', onPress: () => void open('/mobil/destek') }],
@@ -173,7 +174,7 @@ export function Login({ nav }: Props) {
                 return;
               }
               await request('sifre-talebi', null, { eposta });
-              Alert.alert(
+              showAlert(
                 'Gelen kutunu kontrol et',
                 'Bu adresle bir hesabın varsa yenileme bağlantısı e-postana gelir. Bağlantı bir saat geçerli.',
               );
@@ -275,7 +276,7 @@ export function Profile({ nav }: Props) {
     [a?.rekor ?? 0, 'Günlük rekor'],
   ];
   const exit = () =>
-    Alert.alert('Çıkış yap', 'Bu hesaba ait indirilen bölümler cihazdan kaldırılacak.', [
+    showAlert('Çıkış yap', 'Bu hesaba ait indirilen bölümler cihazdan kaldırılacak.', [
       { text: 'Vazgeç', style: 'cancel' },
       { text: 'Çıkış yap', style: 'destructive', onPress: () => act(logout) },
     ]);
@@ -435,8 +436,10 @@ const reasons: Record<string, string> = {
 export function DeleteAccount({ nav }: Props) {
   const [password, setPassword] = useState('');
   const { busy, data } = useReader();
+  const warning = 'Hesabını silmek App Store veya Google Play aboneliğini iptal etmez. Ücret alınmasını durdurmak için aboneliğini satın aldığın mağazadan iptal et.';
   const confirm = (proof: string | Identity = password) =>
-    Alert.alert('Hesabın kalıcı olarak silinecek', 'Bu işlem geri alınamaz. Devam etmek istiyor musun?', [
+    showAlert('Hesabın kalıcı olarak silinecek', [warning, 'Bu işlem geri alınamaz. Devam etmek istiyor musun?']
+      .map((text) => translate(text, options().lang)).join('\n\n'), [
       { text: 'Vazgeç', style: 'cancel' },
       {
         text: 'Hesabı sil',
@@ -452,10 +455,21 @@ export function DeleteAccount({ nav }: Props) {
     <ScrollView keyboardShouldPersistTaps="handled">
       <Head title="Hesabımı sil" back={nav.back} />
       <View style={{ padding: 20, gap: 18 }}>
+        <T bold size={18}>{data.hesap?.ad}</T>
         <T style={{ lineHeight: 23 }}>
-          {data.hesap?.ad}, Vertales hesabın tüm cihazlarda silinecek. Okuma geçmişini, aboneliklerini,
-          yorumlarını ve kalan jetonlarını kaybedeceksin.
+          Vertales hesabın tüm cihazlarda silinecek. Okuma geçmişini, takiplerini, yorumlarını ve kalan jetonlarını kaybedeceksin.
         </T>
+        <T bold color={C.gold}>{warning}</T>
+        <View style={[u.row, { flexWrap: 'wrap' }]}>
+          {(['ios', 'android'] as const).map((store) => (
+            <Button
+              key={store}
+              secondary
+              label={store === 'ios' ? 'App Store abonelikleri' : 'Google Play abonelikleri'}
+              press={() => act(async () => { await Linking.openURL(subscriptions[store]); })}
+            />
+          ))}
+        </View>
         <TextInput
           style={u.input}
           autoComplete="current-password"

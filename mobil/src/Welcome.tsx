@@ -6,6 +6,9 @@ import { BookOpen, Bookmark, CloudDownload } from 'lucide-react-native';
 import { C, Button, T, styles as u } from './ui';
 import { useReader, refresh, showError } from './store';
 import { usePrefs, change } from './preferences';
+import { showAlert } from './alerts';
+import { listing, listingAvailable } from './storeLinks';
+import { origin } from './api';
 import { isNewer } from './version';
 const steps = [
   [
@@ -29,8 +32,27 @@ export function Welcome() {
     prefs = usePrefs();
   const [page, go] = useState(0),
     [closed, dismiss] = useState('');
-  const [Icon, title, desc] = steps[page];
   const ver = Platform.OS === 'ios' ? data.servis?.ios : data.servis?.android;
+  const [checking, setChecking] = useState(false);
+  const openUpdate = async () => {
+    const platform = Platform.OS === 'ios' ? 'ios' : 'android';
+    setChecking(true);
+    try {
+      if (await listingAvailable(platform)) {
+        await Linking.openURL(listing[platform]);
+        return;
+      }
+    } catch {
+      // A device without a handler can still open the web support page.
+    } finally {
+      setChecking(false);
+    }
+    showAlert('Güncelleme şu anda açılamıyor', 'Mağaza sayfasına ulaşılamadı. Daha sonra tekrar dene veya destek al.', [
+      { text: 'Sonra', style: 'cancel', onPress: () => dismiss(ver ?? '') },
+      { text: 'Destek', onPress: () => void Linking.openURL(origin + '/mobil/destek').catch(showError) },
+    ]);
+  };
+  const [Icon, title, desc] = steps[page];
   const update =
     closed !== 'offline' &&
     network === 'ok' &&
@@ -114,14 +136,9 @@ export function Welcome() {
               </T>
               <T>Vertales {ver}</T>
               <Button
-                label="Güncelle"
-                press={() =>
-                  void Linking.openURL(
-                    Platform.OS === 'ios'
-                      ? 'https://apps.apple.com/app/id6846531178'
-                      : 'https://play.google.com/store/apps/details?id=com.vertales.app',
-                  ).catch(showError)
-                }
+                label={checking ? 'Bağlanıyor…' : 'Güncelle'}
+                disabled={checking}
+                press={() => void openUpdate()}
               />
               <Button secondary label="Sonra" press={() => dismiss(ver ?? '')} />
             </>

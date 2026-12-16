@@ -93,11 +93,14 @@ export const normalize = (value: string) =>
 export const complete = (b: Chapter) => (b.en_fazla ?? 0) >= 0.95;
 export const finished = (list: Series[]) => list.flatMap((s) => s.bolumler).filter(complete).length;
 export const latest = (s: Series) =>
-  s.bolumler.filter((b) => b.guncelleme).sort((a, b) => b.guncelleme! - a.guncelleme!)[0];
-export const resume = (s: Series) => {
-  const last = latest(s);
+  s.bolumler.reduce<Chapter | undefined>((last, b) =>
+    b.guncelleme != null && (!last || b.guncelleme >= last.guncelleme!) ? b : last, undefined);
+
+export const resume = (s: Series, last = latest(s)) => {
   if (!last) return s.bolumler[0];
-  return complete(last) ? (s.bolumler.find((b) => b.no > last.no) ?? last) : last;
+  if (!complete(last)) return last;
+  return s.bolumler.find((b) => b.no > last.no && !complete(b)) ??
+    s.bolumler.find((b) => !complete(b)) ?? last;
 };
 export function mergeProgress(data: Library, pending: Pending): Library {
   return {
@@ -186,10 +189,7 @@ export function libraryShelves(list: Series[], follows: number[], downloads: num
       if (marked.has(b.id)) scenes.set(b.id, item);
     }
     if (!s.bolumler.length || (!last && !followed.has(s.id))) continue;
-    // A finished chapter may still have unread chapters before it.
-    const target = last && !complete(last) ? last :
-      s.bolumler.find((b) => b.no > (last?.no ?? 0) && !complete(b)) ??
-      s.bolumler.find((b) => !complete(b)) ?? last ?? s.bolumler[0];
+    const target = resume(s, last);
     const item: ShelfItem = {
       s, b: target, count, published, lastRead: last?.guncelleme,
       progress: progress / s.bolumler.length,

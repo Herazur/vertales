@@ -235,14 +235,152 @@ Object.assign(english,{
  'Şu anda jetonla açabileceğin kilitli bölüm yok. Yeni bölümler yayımlandığında jetonlarını kullanabilirsin.':'No chapters currently require coins. Keep your coins for future chapters.',
  'Hesabındaki etkin okuma süren.':'Reading time across your devices.','Bu cihazda etkin okuma süren.':'Reading time on this device.'
 });
+Object.assign(english, {
+  'Güncelleme şu anda açılamıyor': 'Update unavailable',
+  'Mağaza sayfasına ulaşılamadı. Daha sonra tekrar dene veya destek al.': 'The store listing is unavailable. Try again later or contact support.',
+  'Misafir kitaplığını ekle?': 'Add your guest library?',
+  'Ayrı tut': 'Keep separate',
+  'Taşı': 'Move',
+  'Oturumun sona erdi': 'Session expired',
+  'İndirdiklerini görmek ve okumalarını eşitlemek için aynı hesapla tekrar giriş yap.': 'Sign in with the same account to see your downloads and sync your reading.',
+  'Okuma konumun henüz eşitlenmedi. İnternete bağlanıp tekrar dene.': 'Your reading data has not synced yet. Connect to the internet and try again.',
+  'Okur verilerinin eşitlenmesi bekleniyor. Yenilemek için aşağı çek.': 'Reading data is waiting to sync. Pull down to refresh.',
+  'Bu hesaba ait indirilen bölümler cihazdan kaldırılacak.': 'Downloaded chapters for this account will be removed from this device.',
+  'Hesabın kalıcı olarak silinecek': 'Your account will be permanently deleted',
+  'Bu işlem geri alınamaz. Devam etmek istiyor musun?': 'This cannot be undone. Continue?',
+  'Vertales hesabın tüm cihazlarda silinecek. Okuma geçmişini, takiplerini, yorumlarını ve kalan jetonlarını kaybedeceksin.':
+    'Your Vertales account will be deleted on all devices. You will lose your reading history, follows, comments and remaining coins.',
+  'Hesabını silmek App Store veya Google Play aboneliğini iptal etmez. Ücret alınmasını durdurmak için aboneliğini satın aldığın mağazadan iptal et.':
+    'Deleting your account does not cancel an App Store or Google Play subscription. Cancel in the store where you subscribed to stop future charges.',
+  'App Store abonelikleri': 'App Store subscriptions',
+  'Google Play abonelikleri': 'Google Play subscriptions',
+  'Hesap şifren': 'Account password',
+  'Hesabı sil': 'Delete account',
+  'Hesabı kalıcı olarak sil': 'Permanently delete account',
+  'Şifren yoksa önce hesabında şifre belirle.': 'If you have no password, set one in your account first.',
+  'Hesabı silmek için aynı kimlikle tekrar doğrula.': 'Verify with the same sign-in method to delete your account.',
+  'İlk girişte yeni hesap için koşulları onaylaman gerekir.': 'Accept the terms when signing in for the first time.',
+  'Hesap değişti. Tekrar dene.': 'Account changed. Try again.',
+  'Hesap değişti.': 'Account changed.',
+  'Önce giriş yap.': 'Sign in first.',
+  'Tekrar giriş yap.': 'Sign in again.',
+  'E-posta ya da şifre hatalı.': 'Incorrect email or password.',
+  'E-posta adresini kontrol et.': 'Check your email address.',
+  'Şifre gerekli.': 'Password required.',
+  'Şifre doğrulanamadı.': 'Password verification failed.',
+  'Kayıtlı adresinden iletisim@vertales.com adresine yaz. Şifreni kimseyle paylaşma.':
+    'Email iletisim@vertales.com from your registered address. Never share your password.',
+  'Gelen kutunu kontrol et': 'Check your inbox',
+  'Bu adresle bir hesabın varsa yenileme bağlantısı e-postana gelir. Bağlantı bir saat geçerli.':
+    'If an account exists for this email, a password reset link will arrive shortly. It expires in one hour.',
+  'İşlem tamamlanamadı. Tekrar dene.': 'Could not complete the request. Try again.',
+  'Vertales’e bağlanılamadı. İnternet bağlantını kontrol et.': 'Could not reach Vertales. Check your internet connection.',
+  'İşlem kaydedildi. Güncel verileri almak için ekranı aşağı çek.': 'Saved. Pull down to refresh.',
+  'Diğer tüm oturumlar kapatılsın mı?': 'Sign out on all other devices?',
+  'Cihazdaki bu hesaba ait tüm bölümler silinecek. Okuma konumların korunacak.':
+    'Remove all downloads for this account on this device? Your reading positions will be kept.',
+  'Sıradan çıkarıldı': 'Removed from queue',
+  'Sıradan çıkar': 'Remove from queue',
+  'İndirme sırasına eklendi': 'Queued for download',
+  'İndirme duraklatıldı': 'Download paused',
+  'Wi-Fi bağlantısı geri geldiğinde bölüme tekrar dokun.': 'Tap the chapter again when Wi-Fi is available.',
+  'İndirme sınırına ulaştın. Ayarlardan yer aç veya sınırı artır.': 'Download limit reached. Free up space or raise the limit in Settings.',
+  'İndirme tamamlanamadı. Bağlantını ve boş alanı kontrol et.': 'Download incomplete. Check your connection and free space.',
+  'İndirmek için Wi-Fi bağlantısı gerekli.': 'Wi-Fi is required for downloads.',
+  'Bu bölümün cihazdaki kopyası silinsin mi?': 'Remove this chapter from this device?',
+  'Toplu indirme': 'Download chapters',
+  'Premium hakkın': 'Premium unlock',
+  'Bugünkü ücretsiz hakkınla bu bölümü açabilirsin.': 'Use your free unlock for today to open this chapter.',
+  'Diğer seçenekler': 'Other options',
+  'Ücretsiz aç': 'Unlock for free',
+  'Bilet kullan': 'Use a ticket',
+  'Cüzdanım': 'My wallet',
+  'Cüzdan': 'Wallet',
+  'Ortak bakiye': 'Shared balance',
+  'Hesap hareketi': 'Account activity',
+  'Düzeltme': 'Adjustment',
+  'Onayla': 'Confirm',
+  'Promosyon kodu': 'Promo code',
+  'Jetonlar eklendi': 'Coins added',
+  'Paket bilgisi değişti. Güncel fiyatı kontrol edip yeniden seç.': 'This pack has changed. Check the current price and select it again.',
+  'İşlem bilgisi alınamadı.': 'Could not get purchase details.',
+  'Mağazadan fiyat alınamadı.': 'Could not load the price from the store.',
+  'Üyelik doğrulandı': 'Membership verified',
+  'Üye olduğun mağaza hesabını kullan ve üyeliği geri yükle.': 'Sign in with the store account you used to subscribe and restore your membership.',
+  'Önce vertales.com/premium üzerinden yenilemeyi veya açık ödeme oturumunu iptal et.': 'First cancel renewal or the pending checkout at vertales.com/premium.',
+  'Bölüm fiyatını yeniden kontrol et.': 'Check the chapter price again.',
+  'Biletin henüz hazır değil.': 'Your ticket is not ready yet.',
+  'Bölüm açılamadı. Bakiyeni kontrol et.': 'Could not unlock the chapter. Check your balance.',
+  'Bugün kullanıldı': 'Used today',
+  'Hikâyene devam et': 'Continue your story',
+  'Zaten hesabım var': 'I already have an account',
+  'Yeni hesap oluştur': 'Create a new account',
+  'Misafir kitaplığı bu cihazda ayrı saklanır.': 'Your guest library stays separate on this device.',
+  'Bu mağaza etkin değil.': 'This store is unavailable.',
+  'Geçersiz işlem.': 'Invalid transaction.',
+  'İşlem kullanılamıyor.': 'This transaction cannot be used.',
+  'İşlem daha önce kullanıldı.': 'This transaction has already been redeemed.',
+  'Cüzdanı yenile.': 'Refresh your wallet.',
+  'Mağaza doğrulaması bekleniyor. Cüzdandan yeniden dene.': 'Store verification pending. Try again in your wallet.',
+  'Satın alma işlemi veya hesap eşleşmedi.': 'The purchase or account did not match.',
+  'Premium kapalı.': 'Premium is unavailable.',
+  'Üyelik bilgisi geçersiz.': 'Invalid subscription details.',
+  'Önce cüzdanını yenile.': 'Refresh your wallet first.',
+  'Aktif abonelik bulunamadı.': 'No active subscription found.',
+  'Üyelik doğrulanamadı. Yeniden dene.': 'Could not verify your subscription. Try again.',
+  'Bu hesapta geçerli Premium üyeliği bulunamadı.': 'No valid Premium subscription found on this account.',
+  'Üyelik başka bir hesaba bağlı.': 'This subscription belongs to a different account.',
+  'Bugünkü hak kullanılmış veya bölüm zaten açık.': 'Today’s unlock has been used or the chapter is already open.',
+  'Kodu kontrol et.': 'Check the code.',
+  'Kod deneme sınırına ulaştın.': 'Too many code attempts. Try again later.',
+  'Kod geçersiz, tükenmiş veya zaten kullanılmış.': 'Invalid, exhausted or already redeemed code.',
+  'Seri, fiyat veya bakiye değişti. Tekrar kontrol et.': 'The series, price or balance changed. Check again.',
+  'Apple doğrulaması tamamlanamadı.': 'Apple verification failed.',
+  'Google doğrulaması tamamlanamadı.': 'Google verification failed.',
+  'Biraz bekleyip yeniden dene.': 'Wait a moment and try again.',
+  'Kimliğin doğrulanamadı. Yeniden giriş yap.': 'Could not verify your identity. Sign in again.',
+  'Bu adres zaten kayıtlı. Önce mevcut giriş yöntemini kullan.': 'This email is registered. Use your current sign-in method first.',
+  'Kaydı tarayıcıdan tamamla.': 'Complete registration in your browser.',
+  'İlk kayıt için kullanım koşullarını onayla.': 'Accept the terms to create an account.',
+  'Bu e-posta adresiyle kayıt yapılamıyor.': 'Cannot register with this email address.',
+  'Ad 2–40, şifre 8–200 karakter olmalı.': 'Use 2–40 characters for your name and 8–200 for your password.',
+  'Kayıt sınırına ulaştın. Biraz bekle.': 'Too many sign-up attempts. Try again later.',
+  'Hesap oluşturulamadı. Daha önce kaydolduysan giriş yap.': 'Could not create an account. If you signed up before, sign in.',
+  'Aynı hesapla doğrula.': 'Verify with the same account.',
+  'Apple erişimi kaldırılamadı. Tekrar dene.': 'Could not revoke Apple access. Try again.',
+  '1 hak var': '1 unlock available',
+});
 export function translate(s: string, lang: string) {
   if (lang !== 'en') return s;
   const key = s.trim().replace(/\s+/g, ' ');
   if (english[key]) return s.replace(s.trim(), english[key]);
   return s
+    .replace(/^Bakiyen (\d+) jeton\./, 'Your balance is $1 coins.')
+    .replace(/\n(.+) tarihinde ücretsiz\.$/, '\nFree on $1.')
+    .replace(/^Yayındaki (\d+) bölüm için (\d+) jeton harcanacak\. Gelecek bölümler dahil değil\.$/, 'Spend $2 coins on $1 published chapters? Future chapters are not included.')
+    .replace(/^(\d+) jetonla tümünü aç$/, 'Unlock all for $1 coins')
+    .replace(/^(\d+) jetonla aç$/, 'Unlock for $1 coins')
+    .replace(/^(\d+) bölüm indirilecek\. Mobil veri kullanılabilir\.$/, 'Download $1 chapters? This may use mobile data.')
+    .replace(/^İlk jeton alımında %(\d+) ekstra jeton$/, 'Get $1% more coins on your first purchase')
+    .replace(/^(\d+ \+ \d+) jeton · /, '$1 coins · ')
+    .replace(/ \/ ay · Abone ol$/, ' / month · Subscribe')
     .replace(/^Bölüm(ler)?(\s+)(?=\d|·|$)/, (_, p, space) => (p ? 'Chapters' : 'Chapter') + space)
     .replace(/^(\d+) jeton(?=$| ·)/, '$1 coins')
     .replace(/^(\d+) bölüm$/, '$1 chapters')
     .replace(/^Sırada · /, 'Up next · ')
     .replace(' · Görsel ', ' · Image ');
+}
+
+export function transferMessage(lang: string, follows: number, positions: number, scenes: number, seconds: number) {
+  const duration = Math.floor(seconds / 60), rest = seconds % 60;
+  if (lang === 'en') return [
+    `Follows: ${follows} · Reading positions: ${positions} · Saved scenes: ${scenes}`,
+    `Reading time to move (last 30 days): ${duration} min ${rest} sec.`,
+    'Newer positions are kept. Any remaining time stays on this device in guest mode.',
+  ].join('\n');
+  return [
+    `${follows} takip · ${positions} okuma konumu · ${scenes} kayıtlı sahne`,
+    `Son 30 günden taşınacak okuma süresi ${duration} dk ${rest} sn.`,
+    'Yeni konumlar korunacak. Taşınamayan süre bu cihazda misafir hesabında kalacak.',
+  ].join('\n');
 }

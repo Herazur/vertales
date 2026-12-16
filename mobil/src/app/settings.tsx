@@ -1,5 +1,6 @@
+import { showAlert } from '../alerts';
 import React, { useState, useEffect } from 'react';
-import { ScrollView, View, Alert, Switch } from 'react-native';
+import { ScrollView, View, Switch } from 'react-native';
 import { useNav } from '../navigation';
 import { Button, Chip, C, Head, Section, styles as u, T } from '../ui';
 import { changeReader, act, currentSession, removeAll, showError, useReader, clearHistory } from '../store';
@@ -9,7 +10,7 @@ import { request } from '../api';
 type Blocked = { id: number; ad: string };
 export default function Settings() {
   const nav = useNav();
-  const { data, downloads, transfer } = useReader(),
+  const { data, downloads, transfer, waiting } = useReader(),
     a = data.hesap;
   const prefs = usePrefs();
   const [devices,setDevices]=useState<{benim:number;etiket:string|null;kanal:string|null;olusturma:number}[]>([]);
@@ -18,13 +19,12 @@ export default function Settings() {
     const r=await request<{oturumlar:typeof devices}>('oturumlar',owner,{kapat});
     if(owner===currentSession())setDevices(r.oturumlar);
   };
-  const {waiting}=useReader();
   const [blocked, set] = useState<Blocked[]>([]);
   const [bytes, size] = useState(0);
   useEffect(() => {
     const handle = requestAnimationFrame(() => size(storageBytes(currentSession())));
     return () => cancelAnimationFrame(handle);
-  }, [downloads]);
+  }, [downloads, transfer?.id, a?.id]);
   useEffect(() => {
     let active = true;
     if (a)
@@ -107,12 +107,14 @@ export default function Settings() {
       {a&&data.ozellik?.esitle&&<View style={u.block}>
         <Button secondary label="Açık oturumları göster" press={()=>act(()=>sessions())}/>
         {devices.map(x=><T key={x.etiket||String(x.olusturma)}>{x.kanal||'Önceki oturum'} · {new Date(x.olusturma).toLocaleDateString('tr-TR')}{x.benim?' · Bu cihaz':''}</T>)}
-        {devices.length>1&&<Button secondary label="Diğer cihazlardan çıkış yap" press={()=>Alert.alert('Diğer tüm oturumlar kapatılsın mı?',undefined,[{text:'Vazgeç'},{text:'Kapat',onPress:()=>act(()=>sessions('diger'))}])}/>}
+        {devices.length>1&&<Button secondary label="Diğer cihazlardan çıkış yap" press={()=>showAlert('Diğer tüm oturumlar kapatılsın mı?',undefined,[{text:'Vazgeç'},{text:'Kapat',onPress:()=>act(()=>sessions('diger'))}])}/>}
       </View>}
       <Section title="Cihazdaki bölümler" />
       <View style={u.block}>
         {a&&<View style={u.row}><T style={u.fill}>Takip edilen yeni bölümleri Wi-Fi ile indir</T><Switch accessibilityLabel="Otomatik indirme" value={prefs.automatic} onValueChange={automatic=>change({automatic})}/></View>}
-        <T>İndirme sınırı · Sırada {waiting.length} bölüm</T>
+        <T>{prefs.lang === 'en'
+          ? `Download limit · Queued chapters: ${waiting.length}`
+          : `İndirme sınırı · Sırada ${waiting.length} bölüm`}</T>
         <View style={[u.row,{flexWrap:'wrap'}]}>{[256,512,1024,2048].map(limit=><Chip key={limit} label={limit+' MB'} active={prefs.limit===limit} press={()=>change({limit})}/>)}</View>
       </View>
       <View style={u.block}>
@@ -122,9 +124,9 @@ export default function Settings() {
         <Button
           secondary
           label="İndirilenleri kaldır"
-          disabled={!downloads.length || !!transfer}
+          disabled={(!downloads.length && !bytes) || !!transfer}
           press={() =>
-            Alert.alert(
+            showAlert(
               'İndirilenleri kaldır',
               'Cihazdaki bu hesaba ait tüm bölümler silinecek. Okuma konumların korunacak.',
               [{ text: 'Vazgeç' }, { text: 'Kaldır', style: 'destructive', onPress: removeAll }],
@@ -135,10 +137,12 @@ export default function Settings() {
           secondary
           label="Okuma geçmişini temizle"
           press={() =>
-            Alert.alert(
+            showAlert(
               'Geçmişi temizle',
-              (a ? 'Hesabındaki' : 'Cihazdaki') +
-                ' tüm kayıtlı okuma konumları silinecek. Kazanılmış ödüller ve istatistikler korunacak.',
+              prefs.lang === 'en'
+                ? `Clear reading positions ${a ? 'on your account' : 'on this device'}? Rewards and statistics will be kept.`
+                : (a ? 'Hesabındaki' : 'Cihazdaki') +
+                  ' tüm kayıtlı okuma konumları silinecek. Kazanılmış ödüller ve istatistikler korunacak.',
               [
                 { text: 'Vazgeç' },
                 { text: 'Temizle', style: 'destructive', onPress: () => act(() => clearHistory()) },

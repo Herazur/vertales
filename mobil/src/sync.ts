@@ -9,6 +9,7 @@ export type Remote = {
 };
 export type Outbox = {
  device:string;minutes:Record<string,number>;queue:Change[];
+ unsentSeconds?:number;
  goals?:{hafta:number;ay:number};prefs?:{hiz:number;sonraki:boolean;ton:number};seen?:number;
 };
 export const point=(x:Scene)=>Math.max(0,Math.min(10000,Math.round(x.position*10000)));

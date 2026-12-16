@@ -196,3 +196,17 @@ test('Kod kotası, tekil kullanım, indirim tutarı ve çift harcama',async t=>{
  assert.equal(o.sqlite.prepare("SELECT COUNT(*) n FROM kilitler WHERE kullanici_id=1").get().n,2);
  assert.equal(o.sqlite.prepare("SELECT SUM(miktar) n FROM cuzdan WHERE kullanici_id=1").get().n,7);
 });
+
+test('Mobil toplu okundu işlemi takip öncesi arşivi kapsar, daha sonra yayımlanan bölüm korunur', async t => {
+  const o = await kur(t);
+  await o.api('takip', { seri: 1, takip: true });
+  const read = async () => (await (await o.api('esitle', {})).json()).read.sort();
+  await o.api('gor', { bolum: 0, once: 2 });
+  assert.deepEqual(await read(), []);
+  await o.api('gor', { bolum: 0, once: 1, arsiv: true });
+  assert.deepEqual(await read(), [1]);
+  await o.api('gor', { bolum: 0, once: 2, arsiv: true });
+  assert.deepEqual(await read(), [1, 2]);
+  await o.api('gor', { bolum: 0, once: 2, arsiv: true });
+  assert.deepEqual(await read(), [1, 2]);
+});
