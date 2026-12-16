@@ -1,3 +1,4 @@
+import { yeniYazilar } from "./blog-yazilar.js";
 import { rehberSecimi } from "./seckiler.js";
 import { html } from "../html.js";
 import { ornekPanel } from "../veri.js";
@@ -12,6 +13,7 @@ const ilk = slug => `/seri/${slug}/1`;
 
 // Yazılar, Vertales'in webtoon-nedir ve webtoon-onerileri metinlerinden siteye uyarlandı.
 export const yazilar = [
+  ...yeniYazilar,
   {
     yol: "/blog/webtoon-onerileri", etiket: "Okuma listesi",
     ad: "Ücretsiz Başlayabileceğin 5 Türkçe Webtoon Önerisi",
@@ -20,16 +22,40 @@ export const yazilar = [
   },
   {
     yol: "/blog/webtoon-nedir", etiket: "Başlangıç rehberi",
-    ad: "Webtoon Nedir? Manga ve Manhwa’dan Farkı",
-    aciklama: "Webtoon nedir, manga ve manhwa’dan farkı ne? Dikey çizgi romanların telefonda nasıl okunduğunu bir sahne üzerinden gör ve ücretsiz bir Türkçe bölümle başla.",
-    resim: "/son-boss-taht.webp", tarih: "2026-12-12", govde: nedir
+    ad: "Webtoon Nedir? Manhwa ve Webtoon Arasındaki Fark",
+    aciklama: "Manhwa Kore çizgi romanını, webtoon ise dijital yayın biçimini anlatır. Manga ve manhwa ile farkını bir Türkçe webtoon sahnesi üzerinden keşfet.",
+    resim: "/son-boss-taht.webp", guncelleme: "2026-12-16", tarih: "2026-12-12", govde: nedir
   }
 ];
+
+const ilgiliKonular = {
+  "npc-ne-demek": ["manhwa-terimleri", "isekai-nedir", "webtoon-onerileri"],
+  "webtoon-nedir": ["webtoon-nasil-okunur", "manga-manhwa-manhua-farki", "webtoon-nasil-yapilir"],
+  "webtoon-onerileri": ["ofis-romantizmi-webtoon", "zaman-dongusu", "kotu-kadin-manhwa"],
+  "webtoon-nereden-okunur": ["webtoon-onerileri", "webtoon-nasil-okunur", "manhwa-nedir"],
+  "webtoon-nasil-okunur": ["webtoon-nedir", "webtoon-nereden-okunur", "webtoon-cizim-uygulamalari"],
+  "webtoon-nasil-yapilir": ["webtoon-cizim-uygulamalari", "webtoon-nasil-okunur", "webtoon-nereden-okunur"],
+  "webtoon-cizim-uygulamalari": ["webtoon-nasil-yapilir", "webtoon-nedir", "webtoon-nasil-okunur"],
+  "manga-manhwa-manhua-farki": ["manhwa-nedir", "webtoon-nedir", "manhwa-terimleri"],
+  "manhwa-nedir": ["manhwa-terimleri", "manga-manhwa-manhua-farki", "regresyon-nedir"],
+  "manhwa-terimleri": ["manhwa-nedir", "ofis-romantizmi-webtoon", "isekai-nedir"],
+  "ofis-romantizmi-webtoon": ["kotu-kadin-manhwa", "webtoon-onerileri", "manhwa-terimleri"],
+  "kotu-kadin-manhwa": ["regresyon-nedir", "isekai-nedir", "ofis-romantizmi-webtoon"],
+  "isekai-nedir": ["regresyon-nedir", "npc-ne-demek", "manhwa-terimleri"],
+  "regresyon-nedir": ["zaman-dongusu", "kotu-kadin-manhwa", "isekai-nedir"],
+  "zaman-dongusu": ["regresyon-nedir", "isekai-nedir", "webtoon-onerileri"]
+};
+const yolaGore = new Map(yazilar.map((y) => [y.yol, y]));
+function ilgiliYazilar(y, slug) {
+  const secim = (ilgiliKonular[slug] || []).map((ad) => yolaGore.get("/blog/" + ad));
+  const ayniEtiket = yazilar.filter((x) => x.etiket === y.etiket);
+  return [...new Set([...secim, ...ayniEtiket, ...yazilar])].filter((x) => x && x !== y).slice(0, 3);
+}
 
 export function yaziKartlari(liste = yazilar) {
   return html`<div class="rehberler">${liste.map(y => html`
     <a href="${y.yol}" class="rehber-kart">
-      <img src="${y.resim}" alt="" loading="lazy" decoding="async">
+      <img src="${y.kucuk || y.resim}" alt="" loading="lazy" decoding="async">
       <div><span>${y.etiket}</span><h3>${y.ad}</h3></div>${ik("sag")}
     </a>`)}
   </div>`;
@@ -45,7 +71,7 @@ export function blog(c) {
         <p>İlk kez okuyacaklara kısa bir rehber, yeni bir hikâye arayanlara okuma önerileri.</p>
       </header>
       <div class="yazi-liste">${yazilar.map(y => html`<a href="${y.yol}">
-        <img src="${y.resim}" alt="">
+        <img src="${y.resim}" alt="" loading="lazy" decoding="async">
         <div><span>${y.etiket}</span><h2>${y.ad}</h2><p>${y.aciklama}</p><b>Yazıyı oku ${ik("sag")}</b></div>
       </a>`)}</div>
     </div>`
@@ -53,14 +79,14 @@ export function blog(c) {
 }
 
 export async function yaziSayfasi(c, { slug }) {
-  const y = yazilar.find(x => x.yol === "/blog/" + slug);
+  const y = yolaGore.get("/blog/" + slug);
   if (!y) return hataSayfasi(c, 404);
   const yazar = { "@type": "Organization", name: c.env.SITE_ADI, url: c.url.origin + "/sayfa/hakkimizda" };
   return sayfa(c, {
     baslik: y.ad, aciklama: y.aciklama, kanonik: y.yol, ogGorsel: y.resim, ustler: [["Webtoon rehberleri", "/blog"]],
     jsonld: {
       "@type": "BlogPosting", headline: y.ad, description: y.aciklama, url: c.url.origin + y.yol,
-      author: yazar, publisher: yazar, image: c.url.origin + y.resim, datePublished: y.tarih, inLanguage: "tr"
+      author: yazar, publisher: yazar, image: c.url.origin + y.resim, datePublished: y.tarih, dateModified: y.guncelleme || y.tarih, inLanguage: "tr"
     },
     govde: html`<div class="kap rehber-ana">
       <nav class="yazi-yolu" aria-label="Sayfa yolu"><a href="/">Ana sayfa</a>${ik("sag")}<a href="/blog">Webtoon rehberleri</a>${ik("sag")}<span aria-current="page">${y.etiket}</span></nav>
@@ -68,12 +94,13 @@ export async function yaziSayfasi(c, { slug }) {
         <header class="yazi-bas">
           <img src="${y.resim}" alt="" fetchpriority="high">
           <div><span>${y.etiket}</span><h1>${y.ad}</h1>
-            <p><a href="/sayfa/hakkimizda" rel="author">${c.env.SITE_ADI}</a> · <time datetime="${y.tarih}">${new Intl.DateTimeFormat("tr-TR", { dateStyle: "long", timeZone: "Europe/Istanbul" }).format(new Date(y.tarih))}</time></p>
+            <p><a href="/sayfa/hakkimizda" rel="author">${c.env.SITE_ADI}</a> · <time datetime="${y.tarih}">${new Intl.DateTimeFormat("tr-TR", { dateStyle: "long", timeZone: "Europe/Istanbul" }).format(new Date(y.tarih))}</time>
+            ${y.guncelleme ? html` · Güncellendi <time datetime="${y.guncelleme}">${new Intl.DateTimeFormat("tr-TR", { dateStyle: "long", timeZone: "Europe/Istanbul" }).format(new Date(y.guncelleme))}</time>` : ""}</p>
           </div>
         </header>
         <div class="yazi-metin">${await y.govde(c)}${rehberSecimi(slug)}</div>
       </article>
-      <aside class="yazi-devam"><h2>Sıradaki yazı</h2>${yaziKartlari(yazilar.filter(x => x !== y))}</aside>
+      <aside class="yazi-devam"><h2>İlgili rehberler</h2>${yaziKartlari(ilgiliYazilar(y, slug))}</aside>
     </div>`
   });
 }
@@ -81,14 +108,17 @@ export async function yaziSayfasi(c, { slug }) {
 async function nedir(c) {
   const panel = await ornekPanel(c.env, boss);
   return html`
-    <p><strong>Webtoon</strong>, internette yayımlanan ve çoğunlukla telefonda aşağı kaydırarak okunan bir dijital çizgi roman biçimidir. Çizimler ve konuşma balonları dikey bir akış boyunca sıralanır. Bir sonraki sahneye geçmek için ekranı aşağı kaydırırsın.</p>
-    <h2>Manga, manhwa ve webtoon arasındaki fark ne?</h2>
-    <p>Manga ve manhwa, çizgi romanın kökenini anlatır. Webtoon ise okurun hikâyeyi ekranda nasıl takip ettiğini tarif eder. Kore’de üretilen dikey bir seri hem manhwa hem webtoon olabilir. Türkiye’de üretilen bir çizgi roman da webtoon biçiminde yayımlanabilir.</p>
+    <p><strong>Webtoon</strong>, çoğunlukla telefonda yukarıdan aşağıya kaydırarak okunan dijital çizgi romandır. Ekranda bir anda ne kadarını göreceğini, çizerin paneller arasına bıraktığı boşluk ve senin kaydırma hızın belirler.</p>
+    <h2 id="manhwa-ve-webtoon">Manhwa ve webtoon arasındaki fark nedir?</h2>
+    <p><strong>Manhwa</strong> çizgi romanın Kore kökenli olduğunu, <strong>webtoon</strong> ise dijital yayın biçimini anlatır. Kore’de üretilip dikey kaydırmayla okunan bir çizgi roman hem manhwa hem webtoon olabilir.</p>
+    <p>İki örnek düşün. Kore’de basılı bir dergide çıkan sayfa düzenindeki çizgi roman bir manhwadır. Türkiye’de telefon ekranı için dikey çizilen <a href="/seri/son-boss-emekli-olmak-istiyor">Son Boss Emekli Olmak İstiyor</a> ise Türkçe bir webtoondur. Birinin Türkçeye çevrilmesi ya da diğerinin sonradan basılması, eserin nerede üretildiğini değiştirmez.</p>
+    <h2>Manga, manhwa ve webtoon nasıl ayırt edilir?</h2>
     <dl class="yazi-sozluk">
       <div><dt>Manga</dt><dd>Japon çizgi romanı. Basılı sayfa düzenini koruyan mangalar genellikle sağdan sola okunur.</dd></div>
       <div><dt>Manhwa</dt><dd>Kore çizgi romanı. Sayfa düzeninde ya da dikey kaydırmalı biçimde yayımlanabilir.</dd></div>
       <div><dt>Webtoon</dt><dd>Dijital çizgi roman biçimi. Paneller genellikle yukarıdan aşağı kaydırılarak takip edilir.</dd></div>
     </dl>
+    <p>Çin çizgi romanları için kullanılan manhua terimini de <a href="/blog/manga-manhwa-manhua-farki">manga, manhwa ve manhua karşılaştırmasında</a> bulabilirsin. Korece hitaplar için <a href="/blog/manhwa-terimleri#hoobae">sunbae ve hoobae örneklerine</a> bak.</p>
     <h2>Webtoon telefonda nasıl okunur?</h2>
     <p>Serinin bölüm listesinden ilk bölümü aç. Konuşma balonlarını ve çizimleri yukarıdan aşağı takip et. Paneller arasındaki boşluklara da dikkat et. Uzun bir boşluk, sıradaki yüz ifadesini bir an geciktirebilir. Peş peşe gelen kısa paneller ise hızlı bir dövüşün ritmini verebilir.</p>
     <p><em>Son Boss Emekli Olmak İstiyor</em>’un açılışında önce zindanın yüzüncü katında olduğumuzu öğreniriz. Biraz aşağı indiğinde kapıdan içeri koşan ekibi görürsün. Ekranın en altında kalan siyah aralık, bir sonraki görüntüye geçmeden önce kısa bir durak verir.</p>

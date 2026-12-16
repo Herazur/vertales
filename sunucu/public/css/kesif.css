@@ -1,0 +1,32 @@
+.kesif-secim header { margin-bottom: 18px; }
+.kesif-secim h1 { font-size: clamp(22px, 3vw, 30px); line-height: 1.25; letter-spacing: -.035em; }
+.kesif-secim header p { color: var(--text-2); margin-top: 6px; font-size: 15px; line-height: 1.5; }
+.kesif-oneriler { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); }
+.kesif-oneri { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; padding: 16px 16px 6px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+.kesif-metin { display: flex; align-items: flex-start; gap: 15px; overflow-wrap: anywhere; }
+.kesif-metin img { flex: none; width: clamp(76px, 23%, 100px); height: auto; aspect-ratio: 2/3; object-fit: cover; border-radius: 10px; }
+.kesif-metin small { color: var(--accent-2); font-size: 13px; font-weight: 750; }
+.kesif-metin h3 { font-size: 18px; line-height: 1.25; margin: 4px 0 8px; letter-spacing: -.025em; }
+.kesif-metin p { color: var(--text-2); font-size: 14px; line-height: 1.5; }
+.kesif-yollar { border-top: 1px solid var(--line); padding-top: 5px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; }
+.kesif-yollar a { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; min-height: 44px; }
+.kesif-yollar a:first-child { color: var(--accent-2); }
+.kesif-yollar .ikon { width: 18px; height: 18px; }
+.kesif-oneri a:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (min-width: 760px) and (max-width: 1110px) {
+  .kesif-oneriler { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .kesif-metin { display: block; }
+  .kesif-metin img { float: left; width: 64px; margin: 0 12px 8px 0; }
+  .kesif-yollar a { font-size: 13px; gap: 4px; }
+  .kesif-yollar .ikon { display: none; }
+}
+@media (max-width: 759px) {
+  .kesif-oneriler { grid-template-columns: 1fr; }
+}
+@media (max-width: 369px) {
+  .kesif-oneri { padding: 12px 12px 4px; }
+  .kesif-metin { gap: 12px; }
+  .kesif-metin img { width: 62px; }
+  .kesif-metin h3 { font-size: 16px; }
+  .kesif-yollar a { font-size: 13px; }
+}

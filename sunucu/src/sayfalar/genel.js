@@ -1,3 +1,4 @@
+import { ilkOkuma, baslangicSecimi, seriRehberi } from "./kesif.js";
 import { siradakiKart, takipKutusu, benzerHikayeler, misafirDevam } from "./okuma-devami.js";
 import { seckiler, seckiSerileri, dizineUygun, turYolu, seckiKapagi } from "./seckiler.js";
 // Okurun gördüğü sayfalar ve okuma/etkileşim uçları.
@@ -212,8 +213,8 @@ function vitrin(c, secim, bolumler, abonelikler) {
 // ---------- Ana sayfa ----------
 export async function anaSayfa(c) {
   c.aktif = "ana";
-  const baslik = "Türkçe Webtoon Oku · Orijinal Seriler ve Yeni Bölümler";
-  const aciklama = "Zindan komedisinden zaman döngülerine, orijinal Türkçe webtoonları keşfet. İlk bölümleri ücretsiz oku, yeni bölümlerin yayın günlerini takip et.";
+  const baslik = "Türkçe Webtoon Oku | Ücretsiz İlk Bölümler";
+  const aciklama = "Vertales’te fantastik, romantik ve komedi webtoonlarını Türkçe oku. İlk bölümlere ücretsiz başla, yeni bölümleri ve haftalık yayın takvimini takip et.";
   const simdi = Date.now();
   const liste = await V.seriler(c.env, c.ozellik, simdi);
   if (!liste.length) {
@@ -230,6 +231,9 @@ export async function anaSayfa(c) {
     .sort((a, b) => Number(b.one_cikan) - Number(a.one_cikan));
   const secim = [one, ...digerleri.slice(0, 2)];
   const vitrinIdleri = secim.map(s => s.id);
+  for (const s of webtoonlar) {
+    if (ilkOkuma.has(s.slug) && !vitrinIdleri.includes(s.id)) vitrinIdleri.push(s.id);
+  }
   if (!c.kullanici) {
     for (const s of webtoonlar.slice(0, 32)) if (!vitrinIdleri.includes(s.id)) vitrinIdleri.push(s.id);
   }
@@ -248,6 +252,7 @@ export async function anaSayfa(c) {
   const yeniler = webtoonlar.filter(s => s.id !== one.id)
     .sort((a, b) => (b.ilk_yayin ?? Infinity) - (a.ilk_yayin ?? Infinity)).slice(0, 12);
   const biten = webtoonlar.filter(s => s.durum === "tamamlandi");
+  const baslangic = baslangicSecimi(c, webtoonlar, bolumler, simdi);
   const diziler = liste.filter(dikeyMi);
   const turler = [...new Set(liste.flatMap(s => s.turler))];
 
@@ -256,9 +261,10 @@ export async function anaSayfa(c) {
     kanonik: "/",
     ogGorsel: medyaUrl(c, one.afis || one.kapak),
     jsonld: seriListesi(c, secim),
-    ekBas: one.orijinal && kapakBasliklari.has(one.ad) ? html`<link rel="preload" href="/fontlar/bangers.woff2" as="font" type="font/woff2" crossorigin>` : "",
+    ekBas: html`${one.orijinal && kapakBasliklari.has(one.ad) ? html`<link rel="preload" href="/fontlar/bangers.woff2" as="font" type="font/woff2" crossorigin>` : ""}
+      ${baslangic ? html`<link rel="stylesheet" href="/css/kesif.css?v=1">` : ""}`,
     govde: html`
-      <h1 class="sr">Türkçe webtoon oku · ${c.env.SITE_ADI}</h1>
+      ${baslangic ? "" : html`<h1 class="sr">Türkçe webtoon oku · ${c.env.SITE_ADI}</h1>`}
       ${vitrin(c, secim, bolumler, abonelikler)}
       <div class="kap ana-govde">
         ${misafirDevam(c, webtoonlar, bolumler, simdi)}
@@ -273,13 +279,14 @@ export async function anaSayfa(c) {
             <div class="hafta">${gunPanelleri(c, liste, trGun(simdi))}</div>
           </section>
         </div>
+        ${baslangic}
         ${diziler.length ? html`<section class="bolum">${bolumBasligi("Dikey diziler", "Bölüm başı 1-2 dakika. Kaydır, sıradakine geç.", "/diziler")}<div class="raf">${diziler.map(s => kart(c, s))}</div></section>` : ""}
         ${populer.length >= 3 && populer.some(s => haftalik.get(s.id)) ? html`<section class="bolum">${bolumBasligi("Haftanın en çok okunanları", "", "/kesfet?sira=populer")}<div class="sira-liste iki-kolon-sira siralama">${populer.map((s, i) => sira(c, s, i, haftalik.get(s.id) ? html`${ik("goz")}${sayi(haftalik.get(s.id))}` : ""))}</div></section>` : ""}
         ${yeniler.length ? html`<section class="bolum">${bolumBasligi("Yeni ve yakında", "", "/kesfet?sira=yeni")}${yeniler.length <= 3 ? tanitimKartlari(c, yeniler) : html`<div class="raf">${yeniler.map(s => kart(c, s))}</div>`}</section>` : ""}
         ${erkenErisimRafi(c, erken)}
         ${biten.length ? html`<section class="bolum">${bolumBasligi("Bir oturuşta bitir", "Tamamlanmış seriler", "/kesfet?durum=tamamlandi")}<div class="raf">${biten.map(s => kart(c, s))}</div></section>` : ""}
         ${turler.length ? html`<section class="bolum">${bolumBasligi("Türler")}<div class="tur-izgara">${turler.map(t => html`<a class="tur-kutu" style="--c:${TUR_RENK[t] || "#8b5cff"}" href="${turYolu(t)}">${t}</a>`)}</div></section>` : ""}
-        <section class="bolum">${bolumBasligi("Webtoon rehberleri", "", "/blog", "kitap")}${yaziKartlari()}</section>
+        <section class="bolum">${bolumBasligi("Webtoon rehberleri", "", "/blog", "kitap")}${yaziKartlari(["webtoon-nedir", "npc-ne-demek", "manhwa-terimleri", "regresyon-nedir"].map(slug => yazilar.find(y => y.yol === "/blog/" + slug)).filter(Boolean))}</section>
       </div>`
   });
 }
@@ -430,7 +437,10 @@ export async function turSayfasi(c, secim) {
           </div>
         </article>`;
       })}</div>
-      <p class="rehber-davet">Karar veremediysen <a href="/blog/webtoon-onerileri">5 Türkçe webtoon önerisine</a> göz at.</p>
+      <p class="rehber-davet">${secim.anahtar === "fantastik" ? html`Oyun dünyalarını seviyorsan <a href="/blog/npc-ne-demek">Tuna’nın gözünden NPC kavramını</a> keşfet.`
+        : secim.anahtar === "romantik" ? html`Maren’in hikâyesindeki zaman yolculuğunu <a href="/blog/regresyon-nedir">regresyon rehberinde</a> incele.`
+        : html`Ofis komedilerindeki hitapları <a href="/blog/manhwa-terimleri#hoobae">manhwa sözlüğünde</a> bul.`}
+        Başka türler için <a href="/blog/webtoon-onerileri">5 Türkçe webtoon önerisine</a> göz at.</p>
     </div>`
   });
 }
@@ -562,6 +572,7 @@ export async function seriSayfasi(c, { slug }) {
             <a href="${seriUrl(s)}?sekme=hakkinda" class="${sekme === "hakkinda" ? "aktif" : ""}" aria-current="${sekme === "hakkinda" ? "page" : "false"}">Hakkında</a>
           </nav>
           ${sekme === "hakkinda" ? hakkinda : bolumHtml}
+          ${dikey || sekme !== "bolumler" ? "" : seriRehberi(s)}
         </div>
         ${yanGovde ? html`<aside class="yan seri-yan">
           ${sekme === "bolumler" && s.aciklama && s.aciklama !== s.ozet ? html`<div><h2 class="yan-baslik">Hikâye</h2><p class="cok-satir">${s.aciklama}</p></div>` : ""}
@@ -993,24 +1004,29 @@ export async function siteHaritasi(c) {
     const gorsel = resim ? `<image:image><image:loc>${tam(resim)}</image:loc></image:image>` : "";
     adresler.push(`  <url><loc>${tam(yol)}</loc>${son}${gorsel}</url>`);
   };
-  for (const yol of ["/", "/takvim", "/blog", "/sayfa/hakkimizda", "/sayfa/iletisim", "/sayfa/yaraticilar"]) ekle(yol);
-  for (const y of yazilar) ekle(y.yol, y.tarih, y.resim);
+  for (const yol of ["/takvim", "/sayfa/hakkimizda", "/sayfa/iletisim", "/sayfa/yaraticilar"]) ekle(yol);
+  const yazimTarihi = y => y.guncelleme || y.tarih;
+  const sonYazi = yazilar.map(yazimTarihi).sort().at(-1);
+  ekle("/blog", sonYazi);
+  for (const y of yazilar) ekle(y.yol, yazimTarihi(y), y.resim);
   if (liste.length) ekle("/kesfet");
   for (const x of seckiler) if (dizineUygun(seckiSerileri(liste, x))) ekle(x.yol);
   if (liste.some(dikeyMi)) ekle("/diziler");
   const seri = new Map(liste.map(s => [s.id, s]));
   const guncel = new Map(liste.map(s => [s.id, s.guncelleme]));
-  let arsiv = false;
+  let sonUcretsiz = 0;
   for (const b of bolumler) {
     const s = seri.get(b.seri_id);
     if (!s || !erisimDurumu(b, { simdi, ozellik: c.ozellik }).acik) continue;
     if (dikeyMi(s) ? !guvenliUrl(b.video_url) : !b.panel) continue;
     const tarih = b.erisim === "erken" ? b.serbest ?? b.yayin : b.yayin;
-    if (!dikeyMi(s) && ["erken", "ucretsiz"].includes(b.erisim)) arsiv = true;
+    if (!dikeyMi(s) && ["erken", "ucretsiz"].includes(b.erisim)) sonUcretsiz = Math.max(sonUcretsiz, tarih);
     guncel.set(s.id, Math.max(guncel.get(s.id), tarih));
     ekle(bolumUrl(s, b), new Date(tarih).toISOString(), dikeyMi(s) ? medyaUrl(c, s.kapak) : bolumDilimUrl(b.panel));
   }
-  if (arsiv) ekle(bolumYolu);
+  if (sonUcretsiz) ekle(bolumYolu, new Date(sonUcretsiz).toISOString());
+  const sonIcerik = Math.max(Date.parse(sonYazi), sonUcretsiz);
+  ekle("/", Number.isFinite(sonIcerik) && sonIcerik <= simdi ? new Date(sonIcerik).toISOString() : "");
   for (const s of liste) {
     const tarih = guncel.get(s.id);
     ekle(seriUrl(s), tarih && tarih <= simdi ? new Date(tarih).toISOString() : "", medyaUrl(c, s.kapak));

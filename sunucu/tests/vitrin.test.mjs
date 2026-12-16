@@ -95,7 +95,12 @@ test("Rehberler bağlantılıdır, örnek panel kaldırıldığında yazıda gö
     assert.equal(sayfa.mainEntity["@type"], "BlogPosting");
     assert.equal(sayfa.url, "https://example.org" + y.yol);
     assert.equal(sayfa.mainEntity.headline, y.ad);
-    assert.ok(metin.includes('href="/seri/son-boss-emekli-olmak-istiyor/1"'));
+    assert.equal(sayfa.mainEntity.datePublished, y.tarih);
+    assert.equal(sayfa.mainEntity.dateModified, y.guncelleme || y.tarih);
+    assert.match(metin, /href="\/seri\/[a-z-]+\/1"/, slug);
+    if (["webtoon-nedir", "webtoon-onerileri"].includes(slug)) {
+      assert.ok(metin.includes('href="/seri/son-boss-emekli-olmak-istiyor/1"'));
+    }
     if (slug === "webtoon-nedir") assert.match(metin, /ornek.jpg/);
   }
   db.exec("UPDATE bolumler SET durum = 'taslak'");
