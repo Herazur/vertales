@@ -27,8 +27,8 @@
     const kalan = sec("[data-kalan]");
     if (kalan) {
       const fark = Number(hesap.uygun) - jeton;
-      kalan.textContent = !gecerli ? "" : fark < 0 ? say(-fark) + " jeton eksik" : "Ödeme sonrası Studio bakiyen " + say(fark) + " jeton";
-      sec("[data-yukle]").hidden = fark >= 0;
+      kalan.textContent = !gecerli ? "" : fark < 0 ? "Bu proje için " + say(-fark) + " jeton eksik." : "Jetonla ödersen " + say(fark) + " jeton kalır.";
+      sec("[data-yukle]").hidden = !gecerli || fark >= 0;
     }
     sec("[data-kalem]").textContent = gecerli
       ? bolum.value + " bölüm" + (ek ? " + " + ek + " ek panel" : " · Taban ücret") : "Bölüm ve panel sayılarını kontrol et";
