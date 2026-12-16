@@ -342,3 +342,21 @@ for (const yontem of ["kart","jeton"]) {
     assert.equal(x.sqlite.prepare("SELECT COUNT(*) n FROM creator_gelir_taslak").get().n,0);
   });
 }
+
+test("Studio girişte yayın koşullarını, özette harcanabilir jetonları açıklar", async t => {
+  const x = await ortam(t);
+  const misafir = await (await x.get("/studio")).text();
+  assert.match(misafir, /revizyon isteyebilirsin[\s\S]*Projen özel kalır[\s\S]*yönetici onayı[\s\S]*Projeye başla/);
+  assert.doesNotMatch(misafir, /class="st-cuzdan"/);
+  const cookie = await x.cerez(1);
+  x.sqlite.exec("INSERT INTO cuzdan(kullanici_id,miktar,neden,referans,olusturma) VALUES(1,500,'bonus','damga:1',1)");
+  const ozet = async () => (await (await x.get("/studio", cookie)).text()).split('class="st-cuzdan"')[1].split("</div>")[0];
+  const eksik = await ozet();
+  assert.match(eksik, /Studio’da kullanılabilir <b>◆ 0<[\s\S]*Bu proje için 230 jeton eksik\.[\s\S]*Toplam bakiye <b>◆ 500</);
+  assert.doesNotMatch(eksik, /data-yukle hidden/);
+  satinAl(x);
+  const yeterli = await ozet();
+  assert.match(yeterli, /Studio’da kullanılabilir <b>◆ 720<[\s\S]*Jetonla ödersen 490 jeton kalır\./);
+  assert.match(yeterli, /data-yukle hidden/);
+  assert.equal(kayitlar(x).length, 0);
+});

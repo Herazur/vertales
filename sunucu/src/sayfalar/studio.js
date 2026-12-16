@@ -18,7 +18,7 @@ const YONETIM = "/yonetim/studio";
 const GIRIS = "/giris?devam=";
 const BASLANGIC = { kalite: "1K", yontem: "kart", tarz: "webtoon", bolum: 1, panel: 20 };
 const fiyat = kurus => (kurus / 100).toLocaleString("tr-TR") + " TL";
-const css = html`<link rel="stylesheet" href="/css/studio.css?v=${SURUM}-3">`;
+const css = html`<link rel="stylesheet" href="/css/studio.css?v=${SURUM}-4">`;
 
 function studioSayfasi(c, ayarlar) {
   c.aktif = "studio";
@@ -40,7 +40,8 @@ function vitrin(c) {
       <div class="st-metin">
         ${marka}
         <h1>Hikâyeni<br><em>çizgi romana</em><br>dönüştür.</h1>
-        <p>Sen hikâyeni anlat, tarzını seç. Vertales ekibi her paneli özenle hazırlayıp kontrol etsin.</p>
+        <p>Ekibimiz yapay zekâ desteğiyle çizimleri hazırlar ve her paneli kontrol eder. Çizimleri üretici panelinde inceleyip revizyon isteyebilirsin.</p>
+        <p class="st-yayin"><strong>Projen özel kalır.</strong> Yayın için son sürümü onaylayıp başvuru yapman ve yönetici onayı alman gerekir.</p>
         <div class="st-tarife">${ik("kitap")} <span>${!studioAcik(c) && html`<small>Örnek fiyatlar</small>`}1K · İlk ${TARIFE.dahil} panel <b>${fiyat(TARIFE.taban)}</b> veya <b>◆ ${TARIFE.jeton}</b></span></div>
         <div class="st-eylemler">
           <a class="st-btn st-ana" href="#proje">Projeye başla ${ok}</a>
@@ -163,10 +164,10 @@ function plan(c, d, hata, uygun) {
           </label>
         </fieldset>
         ${giris && html`<div class="st-cuzdan">
-          <span>Toplam bakiye <b>◆ ${(c.bakiye ?? uygun).toLocaleString("tr")}</b></span>
-          <span>Studio bakiyesi <b>◆ ${uygun.toLocaleString("tr")}</b></span>
-          <small data-kalan>${uygun >= jeton ? "Ödeme sonrası Studio bakiyen " + jetonYaz(uygun-jeton) : jetonYaz(jeton-uygun) + " eksik"}</small>
-          <a class="st-link" data-yukle href="/jeton?devam=%2Fstudio" target="_blank" rel="noopener">Jeton yükle ${ik("sag")}</a>
+          <span>Studio’da kullanılabilir <b>◆ ${uygun.toLocaleString("tr")}</b></span>
+          <small data-kalan role="status">${uygun >= jeton ? "Jetonla ödersen " + jetonYaz(uygun - jeton) + " kalır." : "Bu proje için " + jetonYaz(jeton - uygun) + " eksik."}</small>
+          ${c.bakiye != null && c.bakiye !== uygun ? html`<span>Toplam bakiye <b>◆ ${c.bakiye.toLocaleString("tr")}</b></span>` : ""}
+          <a class="st-link" data-yukle ${uygun >= jeton ? "hidden" : ""} href="/jeton?devam=%2Fstudio" target="_blank" rel="noopener">Jeton yükle ${ik("sag")}</a>
         </div>`}
         <small>Studio’da satın aldığın jetonları ve satın alma bonuslarını kullanabilirsin. Ücretsiz ödüller okumada geçerlidir.</small>
         ${!studioAcik(c) ? html`<p class="st-uyari">Fiyatlar örnektir. Satış açılana kadar projeni planlayabilir ve taslağını indirebilirsin.</p>`
@@ -197,7 +198,7 @@ async function projeSayfasi(c, d = {}, hata = "") {
   return studioSayfasi(c, {
     baslik: "Vertales Studio", aciklama: "Hikâyeni webtoon, manga veya çizgi romana dönüştür. Çizim tarzını seç, bölümlerini planla ve toplam fiyatı gör.",
     durum: hata ? 400 : 200, kanonik: "/studio", robots: hata ? "noindex" : "",
-    ekBas: html`${css}<link rel="preload" href="/studio/galata.webp" as="image"><script src="/js/studio.js?v=${SURUM}-3" defer></script>`,
+    ekBas: html`${css}<link rel="preload" href="/studio/galata.webp" as="image"><script src="/js/studio.js?v=${SURUM}-4" defer></script>`,
     govde: html`<div class="st">
       ${vitrin(c)} ${plan(c, veri, hata, uygun)}
       <section class="st-ic st-sss">
