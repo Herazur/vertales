@@ -10,6 +10,93 @@
   function gtag() { window.dataLayer.push(arguments); }
   const olay = (ad, veri = {}) => { if (analitikAktif) gtag("event", ad, veri); };
 
+  // Geçiş yalnızca bu sekmede, izin verildikten sonra ve ilk panel görüldüğünde doğrulanır.
+  const gecisAnahtari = "vt-okuma-gecisi";
+  const okumaBilgisi = () => {
+    const d = $("[data-okuyucu]:not([data-onizleme])")?.dataset;
+    return d ? { seri: d.seri, bolum: d.bolum, bolum_no: Number(d.bolumNo) } : {};
+  };
+  function devamOlc(kaynak, otomatik = false) {
+    if (!analitikAktif) return;
+    const hedef = $("[data-siradaki]")?.dataset;
+    if (!hedef) return;
+    const bilgi = { ...okumaBilgisi(), hedef_no: Number(hedef.siradaki), erisim: hedef.tur, kaynak };
+    olay(otomatik ? "otomatik_bolum_gecisi" : "sonraki_bolum_tiklandi", bilgi);
+    if (bilgi.bolum_no === 1 && bilgi.hedef_no === 2 && ["acildi","ucretsiz"].includes(hedef.tur)) {
+      try {
+        sessionStorage.setItem(gecisAnahtari, JSON.stringify({ yol: hedef.hedef, kaynak, zaman: Date.now() }));
+      } catch { /* Okumayı depolamaya bağlama. */ }
+    }
+  }
+  function gecisKaynagi() {
+    try {
+      const iz = JSON.parse(sessionStorage.getItem(gecisAnahtari));
+      sessionStorage.removeItem(gecisAnahtari);
+      if (iz?.yol === location.pathname && Date.now() >= iz.zaman && Date.now() - iz.zaman < 1800000 &&
+          ["kart","alt_menu","liste","otomatik","misafir","uye"].includes(iz.kaynak)) return iz.kaynak;
+    } catch { /* Geçiş kaynağı bilinmiyor. */ }
+    return "";
+  }
+  // Devam bağlantısı ilk panelin aşağısına kaydırabilir. Yüklenmiş bir panel görünene kadar bekle.
+  function devamBaslangici(kaynak, okuyucu) {
+    const gorunen = new Set();
+    function kontrol() {
+      if (!analitikAktif || document.hidden || ![...gorunen].some(img => img.complete && img.naturalWidth)) return;
+      izle.disconnect();
+      okuyucu.removeEventListener("load", kontrol, true);
+      document.removeEventListener("visibilitychange", kontrol);
+      olay("devamdan_okuma_basladi", { ...okumaBilgisi(), kaynak });
+    }
+    const izle = new IntersectionObserver(kayitlar => {
+      for (const k of kayitlar) {
+        if (k.isIntersecting && k.intersectionRect.height > 0) gorunen.add(k.target);
+        else gorunen.delete(k.target);
+      }
+      kontrol();
+    }, { threshold: [0, 0.001] });
+    okuyucu.addEventListener("load", kontrol, true);
+    document.addEventListener("visibilitychange", kontrol);
+    $$("[data-sayfalar] img", okuyucu).forEach(img => izle.observe(img));
+  }
+  function kartGorunumu() {
+    const kart = $("[data-siradaki]");
+    if (!kart || !window.IntersectionObserver) return;
+    const izle = new IntersectionObserver(kayitlar => {
+      if (kayitlar.some(k => k.intersectionRatio >= 0.5) && !document.hidden) {
+        izle.disconnect();
+        olay("sonraki_bolum_gorundu", { ...okumaBilgisi(), hedef_no: Number(kart.dataset.siradaki), erisim: kart.dataset.tur });
+      }
+    }, { threshold: 0.5 });
+    izle.observe(kart);
+  }
+  document.addEventListener("click", e => {
+    if (!analitikAktif || e.defaultPrevented) return;
+    const a = e.target.closest("a[href]");
+    if (!a || a.origin !== location.origin) return;
+    const hedef = $("[data-siradaki]");
+    if (hedef && a.pathname === hedef.dataset.hedef && a.closest("[data-okuyucu]")) {
+      devamOlc(a.closest(".ok-alt") ? "alt_menu" : a.closest(".liste-modal") ? "liste" : "kart");
+    }
+    if (a.matches("[data-takip-giris]")) olay("takip_giris_tiklandi", okumaBilgisi());
+    if (a.matches(".ana-devam a.devam, [data-misafir-devam] > a")) {
+      const kaynak = girisli ? "uye" : "misafir";
+      olay("devam_karti_tiklandi", { hedef: a.pathname, kaynak });
+      try {
+        sessionStorage.setItem(gecisAnahtari, JSON.stringify({ yol: a.pathname, kaynak, zaman: Date.now() }));
+      } catch { /* Depolama kapalı. */ }
+    }
+    if (a.matches("[data-benzer-id]")) olay("benzer_seri_tiklandi", { ...okumaBilgisi(), hedef: a.pathname });
+    if (!/^\/seri\/[a-z0-9-]+(?:\/\d+)?\/?$/.test(a.pathname)) return;
+    if (a.closest(".fantastik-kart")) olay("kategori_seri_tiklandi", { kategori: location.pathname, hedef: a.pathname });
+    if (a.closest(".yazi-metin") && /\/\d+\/?$/.test(a.pathname)) olay("rehberden_okumaya_gecildi", { rehber: location.pathname, hedef: a.pathname });
+  });
+  document.addEventListener("vt:otomatik", () => devamOlc("otomatik", true));
+  document.addEventListener("vt:izin", () => olay("bildirim_izni_verildi", okumaBilgisi()));
+  document.addEventListener("vt:bildirim", () => olay("bildirim_acildi", okumaBilgisi()));
+  document.addEventListener("vt:paylasim", e => {
+    if (["sahne","baglanti","kopya"].includes(e.detail)) olay("paylasim_yapildi", { ...okumaBilgisi(), yontem: e.detail });
+  });
+
   if (analitikPaneli) {
     const kimlik = analitikPaneli.dataset.analitik;
     const kapaliAnahtar = `ga-disable-${kimlik}`;
@@ -48,6 +135,8 @@
         cookie_flags: "SameSite=Lax;Secure"
       });
       analitikAktif = true;
+      const gecis = gecisKaynagi();
+      kartGorunumu();
       const betik = document.createElement("script");
       betik.async = true;
       betik.referrerPolicy = "no-referrer";
@@ -56,6 +145,8 @@
       const okuyucu = $("[data-okuyucu]:not([data-onizleme])");
       const panel = okuyucu && $("[data-sayfalar] img", okuyucu);
       if (!panel || !window.IntersectionObserver) return;
+      const devamdan = ["misafir", "uye"].includes(gecis);
+      if (devamdan) devamBaslangici(gecis, okuyucu);
       const { bolum, seri, erisim, bolumNo } = okuyucu.dataset;
       const anahtar = `vt-baslangic:${seri}:${bolum}`;
       try { if (sessionStorage.getItem(anahtar)) return; } catch { /* Depolama kapalı. */ }
@@ -67,6 +158,7 @@
         document.removeEventListener("visibilitychange", kontrol);
         try { sessionStorage.setItem(anahtar, "1"); } catch { /* Yalnızca bu sayfada tekilleştir. */ }
         olay("bolum_basladi", { bolum, seri, erisim, bolum_no: Number(bolumNo) });
+        if (gecis && !devamdan && bolumNo === "2") olay("ikinci_bolum_basladi", { bolum, seri, kaynak: gecis });
       };
       const gozlem = new IntersectionObserver(kayitlar => {
         const son = kayitlar[kayitlar.length - 1];
@@ -86,6 +178,7 @@
           document.cookie = `${ad}=; Path=/; Max-Age=0; SameSite=Lax; Secure`;
         }
       }
+      try { sessionStorage.removeItem(gecisAnahtari); } catch { /* Depolama kapalı. */ }
       if (analitikAktif) {
         analitikAktif = false;
         location.reload();
@@ -279,7 +372,12 @@
       });
       $$(`[data-abone-sayi="${id}"]`).forEach(s => { s.textContent = sonuc.sayi; });
       bildir(sonuc.abone ? "Abone oldun. Yeni bölümler kitaplığında görünecek." : "Abonelikten çıktın.");
-      if (sonuc.abone) olay("abone_oldu", { seri: id });
+      const kanal = $("[data-takip-kanal]");
+      if (kanal) {
+        kanal.hidden = !sonuc.abone;
+        $("[data-takip-metin]").textContent = sonuc.abone ? "Bu seriyi takip ediyorsun." : "Takip ettiğin seri kitaplığına eklenir.";
+      }
+      if (sonuc.abone) olay("abone_oldu", { ...okumaBilgisi(), seri: id });
       return;
     }
     const begen = e.target.closest("[data-begen]");
@@ -296,6 +394,7 @@
       try {
         if (navigator.share) await navigator.share({ title: document.title, url: location.href });
         else { await navigator.clipboard.writeText(location.href); bildir("Bağlantı kopyalandı"); }
+        olay("paylasim_yapildi", { ...okumaBilgisi(), yontem: navigator.share ? "web_share" : "copy" });
       } catch { /* paylaşım iptal edildi */ }
       return;
     }
@@ -351,6 +450,86 @@
     devamGuncelle();
     addEventListener("pageshow", e => { if (e.persisted) devamGuncelle(); });
   }
+  // Adres ve bölüm ilişkisinin kaynağı sayfanın kendisi, yerel kayıttan yalnızca ilerlemeyi al.
+  function misafirKarti() {
+    const alan = $("[data-misafir-devam]");
+    if (!alan) return;
+    const kayitlar = yerelOku();
+    let secim;
+    for (const kart of $("template", alan).content.querySelectorAll("[data-hedefler]")) {
+      const hedefler = JSON.parse(kart.dataset.hedefler);
+      let son;
+      for (const [i, hedef] of hedefler.entries()) {
+        if (!hedef) continue;
+        const kayit = kayitlar?.[hedef[0]];
+        if (!Number.isFinite(kayit?.t) || !Number.isFinite(kayit.en_fazla) || kayit.en_fazla <= .03 || kayit.en_fazla > 1) continue;
+        if (!son || kayit.t > son.t) son = { i, t: kayit.t, oran: kayit.en_fazla };
+      }
+      if (!son || (secim && secim.t >= son.t)) continue;
+      const yeni = son.oran >= .95;
+      const hedef = hedefler[son.i + Number(yeni)];
+      if (hedef) secim = { kart, t: son.t, no: hedef[1], yeni, oran: son.oran };
+    }
+    $(":scope > a", alan)?.remove();
+    alan.hidden = !secim;
+    if (!secim) return;
+    const a = secim.kart.cloneNode(true);
+    a.href += "/" + secim.no;
+    $("span", a).textContent = secim.yeni ? `Sıradaki bölüm hazır · ${secim.no}. bölümü oku`
+      : `Bölüm ${secim.no} · %${Math.round(secim.oran * 100)} okundu · Devam et`;
+    alan.append(a);
+  }
+  if (!girisli && $("[data-misafir-devam]")) {
+    misafirKarti();
+    addEventListener("pageshow", e => { if (e.persisted) misafirKarti(); });
+    addEventListener("storage", e => { if (!e.key || e.key === YEREL) misafirKarti(); });
+  }
+  if (!girisli && $("[data-benzer]")) {
+    const gecmis = yerelOku();
+    const oneriler = $$("[data-benzer-id]");
+    for (const a of oneriler) a.hidden = gecmis?.[a.dataset.benzerId]?.en_fazla > .03;
+    $("[data-benzer]").hidden = oneriler.every(a => a.hidden);
+  }
+
+  // Takvim dosyası yalnızca kullanıcının isteğiyle cihazda üretilir.
+  const takvimDugmesi = $("[data-takvime-ekle]");
+  if (takvimDugmesi && typeof URL.createObjectURL === "function") {
+    takvimDugmesi.hidden = false;
+    takvimDugmesi.onclick = () => {
+      const kutu = takvimDugmesi.closest("[data-yayin]");
+      const zaman = Number($("[data-sayac]", kutu).dataset.sayac);
+      const hedef = $("[data-yayinda]", kutu);
+      if (!Number.isFinite(zaman) || !hedef.hidden) return;
+      const tarih = n => new Date(n).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+      const baslik = takvimDugmesi.dataset.baslik.replace(/[\r\n]+/g, " ").replace(/[\\,;]/g, "\\$&");
+      const kod = new TextEncoder();
+      function katla(s) {
+        let satir = "", n = 0;
+        for (const harf of s) {
+          const boy = kod.encode(harf).length;
+          if (n + boy > 75) { satir += "\r\n "; n = 1; }
+          satir += harf; n += boy;
+        }
+        return satir;
+      }
+      const ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Vertales//Okuma//TR","BEGIN:VEVENT",
+        "UID:" + hedef.pathname.slice(1).replaceAll("/", "-") + "-" + zaman + "@vertales.com",
+        "DTSTAMP:" + tarih(Date.now()), "DTSTART:" + tarih(zaman), "DTEND:" + tarih(zaman + 900000),
+        "SUMMARY:" + baslik, "URL:" + hedef.href, "DESCRIPTION:" + hedef.href, "TRANSP:TRANSPARENT",
+        "BEGIN:VALARM","TRIGGER:PT0S","ACTION:DISPLAY","DESCRIPTION:" + baslik,"END:VALARM",
+        "END:VEVENT","END:VCALENDAR",""].map(katla).join("\r\n");
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+      link.download = "vertales-yayin.ics";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      olay("takvim_indirme_tiklandi", okumaBilgisi());
+      bildir("Hatırlatma için takvim dosyasını açıp kaydet.");
+    };
+  }
+
   const yerelYaz = (bolum, oran) => {
     try {
       const d = yerelOku();
@@ -378,6 +557,7 @@
     const esikler = new Set();
     let sonY = scrollY, kare = 0, sonGonderilen = -1, sonGonderimZamani = 0, oran = 0;
     let bekleyenBitis = 0, degisti = false;
+    let takiptenGeldi = location.hash === "#seri-takibi";
     const toplam = () => Math.max(1, alan.offsetTop + alan.offsetHeight - innerHeight);
 
     const ilerlemeGonder = (zorla = false) => {
@@ -403,6 +583,8 @@
       const y = scrollY;
       const onceki = oran;
       oran = Math.min(1, Math.max(0, y / toplam()));
+      if (oran < 1) takiptenGeldi = false;
+      if (takiptenGeldi) return;
       if (onceki !== oran) degisti = true;
       cubuk.style.width = `${oran * 100}%`;
       yuzde.textContent = `%${Math.round(oran * 100)}`;
@@ -413,7 +595,7 @@
       for (const e of [25, 50, 75, 100]) {
         if (oran * 100 >= e && !esikler.has(e)) {
           esikler.add(e);
-          olay(e === 100 ? "bolum_bitti" : "kaydirma_derinligi", { bolum, seri: okuyucu.dataset.seri, yuzde: e });
+          olay(e === 100 ? "bolum_bitti" : "kaydirma_derinligi", { ...okumaBilgisi(), yuzde: e });
         }
       }
       // %95'e ilk geçişi dört saniyelik kayıt aralığına takılmadan gönder.
@@ -431,7 +613,7 @@
 
     // Kaldığın yerden devam
     const konum = girisli ? Number(okuyucu.dataset.konum) || 0 : yerelOku()[bolum]?.konum || 0;
-    if (!onizleme && konum > 0.03 && konum < 0.95) {
+    if (!onizleme && !location.hash && konum > 0.03 && konum < 0.95) {
       requestAnimationFrame(() => {
         scrollTo({ top: konum * toplam(), behavior: "instant" });
         bildir("Kaldığın yerden devam ediyorsun");

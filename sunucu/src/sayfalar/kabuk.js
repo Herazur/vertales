@@ -128,6 +128,7 @@ ${ogUrl ? html`<meta property="og:image" content="${ogUrl}"><meta name="twitter:
 <link rel="preload" href="/fontlar/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/site.css?v=${SURUM}-seo1">
 <link rel="stylesheet" href="/css/okuma.css?v=${SURUM}">
+<link rel="stylesheet" href="/css/okuma-devami.css?v=${SURUM}">
 ${["/okur", "/oduller"].includes(c.url.pathname) ? html`<link rel="stylesheet" href="/css/merkez.css?v=${SURUM}">` : ""}
 ${veri ? html`<script type="application/ld+json">${jsonGom(veri)}</script>` : ""}
 ${ekBas}
@@ -151,9 +152,9 @@ ${bildirim ? html`<div class="bildirim" role="status" data-bildirim>${bildirim}<
   <div class="modal-bas"><h2 id="kur-bas">Vertales’i yükle</h2><button class="ikon-btn" type="button" data-kur-kapat aria-label="Kapat">${ik("kapat")}</button></div>
   <p data-kur-yardim></p>
 </dialog>
-<script src="/js/site.js?v=${SURUM}-seo1" defer></script>
-<script src="/js/merkez.js?v=${SURUM}" defer></script>
-<script src="/js/okur.js?v=${SURUM}" defer></script>
+<script src="/js/site.js?v=${SURUM}-devam1" defer></script>
+<script src="/js/merkez.js?v=${SURUM}-devam1" defer></script>
+<script src="/js/okur.js?v=${SURUM}-devam1" defer></script>
 </body>
 </html>`;
   return htmlYanit(c, govdeHtml, durum, { analitik, webAnalitik });

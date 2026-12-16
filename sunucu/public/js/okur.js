@@ -101,7 +101,15 @@
       const sn = Math.ceil((bitis - Date.now() - fark) / 1000);
       if (sn <= 0) {
         clearInterval(saat);
-        el.parentElement.querySelector("span").hidden = true;
+        const kutu = el.closest("[data-yayin]");
+        if (kutu) {
+          kutu.querySelector(".od-tarih").hidden = true;
+          kutu.querySelector("[data-takvime-ekle]").hidden = true;
+          const kart = kutu.closest("[data-siradaki]");
+          kart.querySelector("small").textContent = "Sıradaki bölüm";
+          kart.querySelector("[data-sonraki-oku]")?.remove();
+          kart.dataset.tur = "yayinda";
+        } else el.parentElement.querySelector("span").hidden = true;
         el.hidden = true;
         el.nextElementSibling.hidden = false;
         return;
@@ -152,6 +160,7 @@
     function goster() {
       const engelli = Notification.permission === "denied" && !acik;
       dugme.disabled = engelli;
+      if (dugme.closest("[data-takip-kanal]")) dugme.hidden = Boolean(acik);
       dugme.textContent = acik ? "Bildirimleri kapat" : "Bildirimleri aç";
       durum.textContent = acik ? "Bildirimler açık. Çıkış yaptığında bu cihazda durur." : engelli ? "Tarayıcının site ayarlarından bildirim izni ver." : "Bu tarayıcıda bildirimler kapalı.";
     }
@@ -163,11 +172,19 @@
           await tercih("kapat", abone);
           await abone.unsubscribe().catch(() => {});
         } else {
+          const once = Notification.permission;
           const izin = await Notification.requestPermission();
           if (izin !== "granted") { goster(); return; }
+          if (once !== "granted") document.dispatchEvent(new Event("vt:izin"));
           const anahtar = dugme.dataset.push.replace(/-/g, "+").replace(/_/g, "/");
           abone = await kayit.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(anahtar), k => k.charCodeAt(0)) });
-          await tercih("ac", abone);
+          if (!(await tercih("ac", abone)).acik) throw new Error();
+          document.dispatchEvent(new Event("vt:bildirim"));
+          if (dugme.closest("[data-takip-kanal]")) {
+            acik = true;
+            goster();
+            return;
+          }
         }
         location.reload();
       } catch { goster(); durum.textContent = "Ayar kaydedilemedi. Bağlantını ve tarayıcı iznini kontrol et."; }

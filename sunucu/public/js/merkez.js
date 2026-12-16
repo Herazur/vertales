@@ -70,10 +70,7 @@ document.addEventListener('click',async e=>{
   f.elements.metin.placeholder=n?'#'+n+' için yanıtın':'Yorumunu yaz';
   f.querySelector('[data-yanit-iptal]').hidden=!n;f.elements.metin.focus();
  }
- if(e.target.closest('[data-paylas]')){
-  const url=location.origin+location.pathname;
-  try{if(navigator.share)await navigator.share({title:document.title,url});else{await navigator.clipboard.writeText(url);msg('Bağlantı kopyalandı.')}}catch(e){if(e.name!=='AbortError')msg('Paylaşım açılamadı.')}
- }
+
 });
 const sahip=document.body.dataset.vtSahip||'';
 const duyuru=Number(new URL(location.href).searchParams.get('duyuru'));
@@ -165,7 +162,10 @@ addEventListener('scroll',()=>{
  if(pos()<.998){clearTimeout(next);next=0;return}
  if(!next&&scrollY<=end()+50&&prefs.sonraki&&open.dataset.sonraki&&interacted&&!dialog.open){
   msg('Sonraki bölüm 5 saniye içinde açılacak. İptal için dokun.');
-  next=setTimeout(()=>{if(!document.hidden&&pos()>=.998&&!dialog.open)location.assign(open.dataset.sonraki)},5000);
+  next=setTimeout(()=>{if(!document.hidden&&pos()>=.998&&!dialog.open){
+   document.dispatchEvent(new Event("vt:otomatik"));
+   location.assign(open.dataset.sonraki);
+  }},5000);
  }
 },{passive:true});
 async function indir(e){

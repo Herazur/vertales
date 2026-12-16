@@ -40,7 +40,7 @@ export async function seriBolumleri(env, seriId, { taslakDahil = false } = {}) {
 // Vitrindeki serilerin okuma hedeflerini ve varsa okurun ilerlemesini tek sorguda getir.
 export async function vitrinBolumleri(env, seriIdleri, kullaniciId) {
   const { results } = await env.DB.prepare(
-    `SELECT b.id, b.seri_id, b.no, b.erisim, b.yayin, b.serbest, b.fiyat,
+    `SELECT b.id, b.seri_id, b.no, b.erisim, b.yayin, b.serbest, b.fiyat, b.sayfa_sayisi,
             i.bolum_id, i.en_fazla, i.guncelleme
      FROM bolumler b LEFT JOIN ilerleme i ON i.bolum_id = b.id AND i.kullanici_id = ?
      WHERE b.durum = 'yayinda' AND b.seri_id IN (${seriIdleri.map(() => "?").join(",")})
@@ -51,7 +51,7 @@ export async function vitrinBolumleri(env, seriIdleri, kullaniciId) {
 
 export async function ilkWebtoonBolumleri(env) {
   const { results } = await env.DB.prepare(
-    `SELECT b.seri_id, b.no, b.yayin, b.erisim, b.fiyat, b.serbest,
+    `SELECT b.id, b.seri_id, b.no, b.yayin, b.erisim, b.fiyat, b.serbest,
             EXISTS(SELECT 1 FROM bolum_sayfalari p WHERE p.bolum_id = b.id) AS panel
      FROM seriler s JOIN bolumler b ON b.seri_id = s.id
      WHERE s.bicim = 'webtoon' AND s.durum NOT IN ('taslak', 'yakinda')

@@ -1,0 +1,51 @@
+/* Okuma sonu ve bu cihazda devam kartı */
+.od-kart, .od-takip, .od-benzer { width: 100%; text-align: left; overflow-wrap: anywhere; }
+.od-kart { display: grid; gap: 16px; padding: clamp(14px, 3vw, 24px); border-radius: 20px; border: 1px solid color-mix(in srgb, var(--accent) 36%, var(--line)); background: linear-gradient(120deg, var(--accent-soft), transparent 85%),var(--surface); }
+.od-ozet, .od-donus a, .od-benzer a { display: flex; align-items: center; gap: 16px; }
+.od-ozet img, .od-benzer img, .od-donus img { object-fit: cover; border-radius: 12px; flex: none; }
+.od-ozet img { width: clamp(80px, 22vw, 112px); height: auto; aspect-ratio: 1; }
+.od-kart strong, .od-donus strong, .od-benzer strong { display: block; font-weight: 800; line-height: 1.28; letter-spacing: -.025em; margin-block: 4px; }
+.od-kart strong { font-size: clamp(18px, 3.5vw, 23px); }
+.od-kart small, .od-donus small, .od-benzer small { color: var(--accent-2); font-size: 12px; line-height: 1.45; font-weight: 800; }
+.od-kart p, .od-takip p { margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+.od-kart .btn, .od-takip .btn { white-space: normal; text-align: center; height: auto; min-height: 44px; padding: 10px 16px; }
+.od-kart .od-oku { font-size: 16px; font-weight: 800; min-height: 52px; background: linear-gradient(105deg,#763ce1,#5e2ac9); color: white; }
+.od-kart .od-oku:hover { filter: brightness(1.1); }
+.od-kart .ikon, .od-benzer .ikon, .od-donus .ikon { flex: none; }
+.od-son { gap: 2px; }
+.od-son a { display: flex; align-items: center; gap: 4px; min-height: 44px; font-weight: 700; }
+.od-zaman { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px 12px; border-top: 1px solid var(--line); padding-top: 14px; align-items: center; }
+.od-tarih { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); }
+.od-zaman time { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.od-zaman button { grid-column: 2; grid-row: 1 / 3; }
+.od-zaman a { grid-column: 1 / -1; }
+.od-takip { padding: 0 4px 4px; scroll-margin-top: 100px; }
+.od-satir { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
+.od-takip [data-takip-kanal] { margin-top: 10px; font-size: 14px; }
+.od-takip .vurgu { display: inline-block; padding-block: 8px; }
+.od-takip .btn { font-size: 14px; }
+.od-benzer { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0,1fr)); margin-block: 8px; }
+.od-benzer h3 { grid-column: 1/-1; font-size: 18px; }
+.od-donus a, .od-benzer a { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px; gap: 12px; line-height: 1.35; }
+.od-donus a:hover, .od-benzer a:hover { border-color: var(--accent); }
+.od-benzer .ikon, .od-donus .ikon { margin-left: auto; color: var(--accent-2); }
+.od-benzer a div, .od-donus a div { min-width: 0; overflow-wrap: anywhere; }
+.od-benzer a span, .od-donus a span { font-size: 13px; color: var(--text-2); }
+.od-donus { margin-block: 20px; }
+.od-donus a { padding-inline: 16px; background: linear-gradient(110deg,var(--accent-soft),var(--surface)); }
+.od-donus strong { font-size: clamp(16px, 2vw, 20px); }
+.od-donus .ikon { width: 26px; height: 26px; }
+.od-donus[hidden], .od-kart [hidden], .od-takip [hidden], .od-benzer[hidden], .od-benzer [hidden] { display: none; }
+@media(max-width: 680px) {
+  .od-benzer, .od-zaman { grid-template-columns: minmax(0,1fr); }
+  .od-zaman button { grid-column: auto; grid-row: auto; margin-top: 6px; }
+  .od-ozet { gap: 12px; }
+  .od-ozet p { font-size: 13px; }
+  .od-satir .btn { flex-grow: 1; }
+}
+@media(max-width: 369px) {
+  .od-ozet { align-items: start; }
+  .od-ozet img { width: 62px; }
+}
+.ok-son-eylem .begen-btn { flex-direction: row; min-height: 44px; padding: 9px 16px; gap: 8px; border-radius: 12px; }
+.ok-son-eylem .begen-btn .ikon { width: 20px; height: 20px; }
