@@ -1294,3 +1294,22 @@ body.okuma .bildirim, body.izleme .bildirim { bottom: 84px; }
 .duyuru-listesi li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem 1rem; }
 .duyuru-listesi small { opacity: .72; }
 .duyuru-metni { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.secki-gecis { margin-top: 16px; flex-wrap: wrap; }
+.fantastik-metin .kart-tur { color: var(--accent-2); font-size: 12px; font-weight: 700; }
+.fantastik-kart .kart-kapak { align-self: start; }
+@media (min-width: 900px) and (max-width: 1320px) {
+  .ust .kap { gap: 16px; }
+  .ust .menu { gap: 14px; }
+  .ust .arama { display: none; }
+  .ust .mobil-ara { display: grid; }
+}
+@media (min-width: 900px) and (max-width: 1020px) {
+  .ust .menu { gap: 10px; }
+  .ust .menu a { font-size: 12px; }
+}
+@media (min-width: 1321px) {
+  .ust .kap { gap: 24px; }
+  .ust .menu { gap: 16px; }
+  .ust .arama input { width: 214px; }
+}

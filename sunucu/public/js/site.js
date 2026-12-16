@@ -53,8 +53,29 @@
       betik.referrerPolicy = "no-referrer";
       betik.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(kimlik)}`;
       document.head.append(betik);
-      const okuyucu = $("[data-okuyucu]");
-      if (okuyucu) olay("bolum_basladi", { bolum: okuyucu.dataset.bolum, seri: okuyucu.dataset.seri });
+      const okuyucu = $("[data-okuyucu]:not([data-onizleme])");
+      const panel = okuyucu && $("[data-sayfalar] img", okuyucu);
+      if (!panel || !window.IntersectionObserver) return;
+      const { bolum, seri, erisim, bolumNo } = okuyucu.dataset;
+      const anahtar = `vt-baslangic:${seri}:${bolum}`;
+      try { if (sessionStorage.getItem(anahtar)) return; } catch { /* Depolama kapalı. */ }
+      let gorunur = false;
+      const kontrol = () => {
+        if (!analitikAktif || document.hidden || !gorunur || !panel.complete || !panel.naturalWidth) return;
+        gozlem.disconnect();
+        panel.removeEventListener("load", kontrol);
+        document.removeEventListener("visibilitychange", kontrol);
+        try { sessionStorage.setItem(anahtar, "1"); } catch { /* Yalnızca bu sayfada tekilleştir. */ }
+        olay("bolum_basladi", { bolum, seri, erisim, bolum_no: Number(bolumNo) });
+      };
+      const gozlem = new IntersectionObserver(kayitlar => {
+        const son = kayitlar[kayitlar.length - 1];
+        gorunur = son.isIntersecting && son.intersectionRect.height > 0;
+        kontrol();
+      }, { threshold: [0, 0.001] });
+      panel.addEventListener("load", kontrol);
+      document.addEventListener("visibilitychange", kontrol);
+      gozlem.observe(panel);
     };
 
     const durdur = () => {

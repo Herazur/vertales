@@ -1,8 +1,9 @@
+import { seckiler, turYolu } from "../src/sayfalar/seckiler.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
-import { anaSayfa, ara, bolumSayfasi, kesfet, seriSayfasi, siteHaritasi } from "../src/sayfalar/genel.js";
+import { anaSayfa, ara, bolumSayfasi, kesfet, seriSayfasi, siteHaritasi, turSayfasi } from "../src/sayfalar/genel.js";
 import { blog, yazilar, yaziSayfasi } from "../src/sayfalar/blog.js";
 import { medyaSun } from "../src/medya.js";
 
@@ -16,7 +17,7 @@ async function katalog(t) {
   const DB = {
     prepare(sql) {
       const ifade = db.prepare(sql);
-      return { bind(...args) {
+      return { all: () => ({ results: ifade.all() }), bind(...args) {
         const numaralar = new Set(sql.match(/\?\d+/g));
         const degerler = numaralar.size
           ? [Object.fromEntries([...numaralar].map(k => [k, args[Number(k.slice(1)) - 1]]))] : args;
@@ -266,4 +267,58 @@ test("Devam kartları, daha yeni bitirilmiş bir serinin önüne gelir", async t
   const ana = await (await anaSayfa(c)).text();
   assert.deepEqual([...ana.matchAll(/class="devam" href="([^"]+)"/g)].map(m => m[1]), ["/seri/iki/1", "/seri/bir/2"]);
   assert.match(ana, /Yeniden oku · Bölüm 2/);
+});
+
+test("Seçki sırası, erişilebilir ilk bölümler ve dizin kuralları", async t => {
+  const { c, db } = await katalog(t);
+  c.ozellik.jeton = true;
+  db.exec(`
+    INSERT INTO seriler (id, slug, ad, yazar, durum, olusturma, guncelleme) VALUES
+      (2,'olum-bana-asik-oldu','Ölüm Bana Âşık Oldu','A','devam',0,0),
+      (3,'uc','Üç','B','tamamlandi',0,0),
+      (4,'dort','Dört','C','yakinda',0,0),
+      (5,'bes','Beş','D','taslak',0,0),
+      (6,'alti','Altı','E','devam',0,0);
+    UPDATE seriler SET turler = '["Romantik","Komedi","Fantastik"]', kapak = 'kapak.jpg';
+    INSERT INTO bolumler (id, seri_id, no, durum, yayin, erisim, olusturma) VALUES
+      (5,2,1,'yayinda',1,'ucretsiz',0), (6,3,1,'yayinda',1,'ucretli',0),
+      (7,4,1,'yayinda',1,'ucretsiz',0), (8,5,1,'yayinda',1,'ucretsiz',0),
+      (9,6,1,'yayinda',9999999999999,'ucretsiz',0);
+    INSERT INTO bolum_sayfalari SELECT id, 1, 'panel.jpg', 800, 1280, 1 FROM bolumler WHERE id != 1;
+  `);
+  const xml = await (await siteHaritasi(c)).text();
+  for (const x of seckiler) {
+    const r = await turSayfasi(c, x);
+    assert.equal(r.status, 200);
+    const h = await r.text();
+    assert.ok(h.includes(`rel="canonical" href="https://example.org${x.yol}"`));
+    assert.ok(xml.includes(`<loc>https://example.org${x.yol}</loc>`));
+    assert.doesNotMatch(h, /noindex|\/seri\/(dort|bes|alti)/);
+    assert.equal(h.match(/class="fantastik-kart"/g).length, 3);
+    assert.equal(h.match(/>İlk bölümü ücretsiz oku</g).length, 1);
+    assert.match(h, /href="\/seri\/olum-bana-asik-oldu\/1"/);
+    assert.match(h, /2 bölüm/);
+    const sayfa = grafik(h).find(p => p["@type"] === "CollectionPage");
+    assert.equal(sayfa.mainEntity.itemListElement.length, 3);
+    if (x.ad === "Romantik") assert.equal(sayfa.mainEntity.itemListElement[0].name, "Ölüm Bana Âşık Oldu");
+  }
+  db.exec("UPDATE seriler SET durum='taslak' WHERE id=2");
+  assert.doesNotMatch(await (await siteHaritasi(c)).text(), /<loc>[^<]*\/webtoon\//);
+  assert.match(await (await turSayfasi(c, seckiler[0])).text(), /noindex, follow/);
+  db.exec("UPDATE seriler SET durum='taslak'");
+  assert.equal((await turSayfasi(c, seckiler[0])).status, 404);
+});
+
+test("Keşfet tek türde seçkiye gider, birden fazla filtrede seçimler korunur", async t => {
+  const { c, db } = await katalog(t);
+  db.exec(`UPDATE seriler SET turler = '["Romantik","Fantastik","Aksiyon"]'`);
+  const h = await (await kesfet(c)).text();
+  assert.match(h, /href="\/webtoon\/romantik">Romantik/);
+  assert.match(h, /href="\/webtoon\/fantastik">Fantastik/);
+  assert.match(h, /href="\/kesfet\?tur=Aksiyon"/);
+  assert.equal(turYolu("Romantik", true), "/kesfet?tur=Romantik");
+  c.sorgu = new URLSearchParams("durum=devam");
+  const f = await (await kesfet(c)).text();
+  assert.match(f, /noindex, follow/);
+  assert.match(f, /href="\/kesfet\?durum=devam&amp;tur=Romantik"/);
 });

@@ -1,3 +1,4 @@
+import { rehberSecimi } from "./seckiler.js";
 import { html } from "../html.js";
 import { ornekPanel } from "../veri.js";
 import { bolumDilimUrl, FANTASTIK_WEBTOON_YOLU, ik } from "./bilesenler.js";
@@ -70,7 +71,7 @@ export async function yaziSayfasi(c, { slug }) {
             <p><a href="/sayfa/hakkimizda" rel="author">${c.env.SITE_ADI}</a> · <time datetime="${y.tarih}">${new Intl.DateTimeFormat("tr-TR", { dateStyle: "long", timeZone: "Europe/Istanbul" }).format(new Date(y.tarih))}</time></p>
           </div>
         </header>
-        <div class="yazi-metin">${await y.govde(c)}</div>
+        <div class="yazi-metin">${await y.govde(c)}${rehberSecimi(slug)}</div>
       </article>
       <aside class="yazi-devam"><h2>Sıradaki yazı</h2>${yaziKartlari(yazilar.filter(x => x !== y))}</aside>
     </div>`

@@ -51,7 +51,8 @@ export async function vitrinBolumleri(env, seriIdleri, kullaniciId) {
 
 export async function ilkWebtoonBolumleri(env) {
   const { results } = await env.DB.prepare(
-    `SELECT b.seri_id, b.no, b.yayin, b.erisim, b.fiyat, b.serbest
+    `SELECT b.seri_id, b.no, b.yayin, b.erisim, b.fiyat, b.serbest,
+            EXISTS(SELECT 1 FROM bolum_sayfalari p WHERE p.bolum_id = b.id) AS panel
      FROM seriler s JOIN bolumler b ON b.seri_id = s.id
      WHERE s.bicim = 'webtoon' AND s.durum NOT IN ('taslak', 'yakinda')
        AND b.durum = 'yayinda'

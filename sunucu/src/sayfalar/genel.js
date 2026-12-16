@@ -1,3 +1,4 @@
+import { seckiler, seckiSerileri, dizineUygun, turYolu, seckiKapagi } from "./seckiler.js";
 // Okurun gördüğü sayfalar ve okuma/etkileşim uçları.
 import {toplu} from '../web-okur.js';
 import {premiumSecenek} from '../premium.js';
@@ -8,8 +9,7 @@ import { yaziKartlari, yazilar } from "./blog.js";
 import { sayfa, hataSayfasi } from "./kabuk.js";
 import {
   ik, kart, sayfalama, sira, miniSira, aboneButon, bolumBasligi, bosDurum, erisimEtiketi, bolumSatiri, bolumErisimi,
-  kapakUrl, kareUrl, afisUrl, bolumKucukUrl, bolumDilimUrl, medyaUrl, dikeyMi, seriUrl, bolumUrl,
-  FANTASTIK_WEBTOON_YOLU
+  kapakUrl, kareUrl, afisUrl, bolumKucukUrl, bolumDilimUrl, medyaUrl, dikeyMi, seriUrl, bolumUrl
 } from "./bilesenler.js";
 import { json, yonlendir, bildir, formOku, jsonOku, ayniKaynak, guvenliDevam } from "../cekirdek.js";
 import { BILET_SAAT, ERKEN_FIYAT, erisimDurumu } from "../erisim.js";
@@ -20,14 +20,7 @@ import {
 } from "../yardimci.js";
 
 
-const fantastikWebtoonMu = s => !dikeyMi(s) && s.turler.includes("Fantastik");
 const seriListesi = (c, liste) => listeVerisi(c, liste.map(s => ({ ad: s.ad, yol: seriUrl(s) })));
-const fantastikNotlar = new Map([
-  ["son-boss-emekli-olmak-istiyor", "Zindan komedisi. Son Boss Zarkhul’un tek emeklilik şartı yenilmek. 612 yıl sonra bu ihtimali bir tavanın ucunda buluyor."],
-  ["cehennemin-insan-kaynaklari-muduru", "Ofis hicvi. İK uzmanı Selin, cehennemdeki toplu istifaları durdurabilirse kendi sicilini sildirecek."],
-  ["kahraman-her-oldugunde", "Zaman döngüsü. Kahraman Aurel her öldüğünde dünya başa sarıyor ve hikâyesini yazan Maren’in ömründen bir yıl gidiyor."]
-]);
-
 // Listede gösterilecek bölümler: yayındakiler ve sıradaki ilk "yakında" bölüm
 function gorunurBolumler(c, bolumler, simdi = Date.now()) {
   const sonuc = [];
@@ -185,7 +178,7 @@ function vitrinSerisi(c, s, i, bolumler, abone) {
         </div>
         <h2 class="vitrin-ad">${baslik}</h2>
         <div class="bilgi">
-          ${s.turler.slice(0, 3).map(t => html`<a href="${t === "Fantastik" && !dikey ? FANTASTIK_WEBTOON_YOLU : `/kesfet?tur=${encodeURIComponent(t)}`}">${t}</a>`)}
+          ${s.turler.slice(0, 3).map(t => html`<a href="${turYolu(t, dikey)}">${t}</a>`)}
           ${s.yas ? html`<span class="yas">${s.yas}</span>` : ""}
           ${yayinda.length ? html`<span class="adet">${ik("liste")}${yayinda.length} bölüm</span>` : ""}
         </div>
@@ -279,7 +272,7 @@ export async function anaSayfa(c) {
         ${yeniler.length ? html`<section class="bolum">${bolumBasligi("Yeni ve yakında", "", "/kesfet?sira=yeni")}${yeniler.length <= 3 ? tanitimKartlari(c, yeniler) : html`<div class="raf">${yeniler.map(s => kart(c, s))}</div>`}</section>` : ""}
         ${erkenErisimRafi(c, erken)}
         ${biten.length ? html`<section class="bolum">${bolumBasligi("Bir oturuşta bitir", "Tamamlanmış seriler", "/kesfet?durum=tamamlandi")}<div class="raf">${biten.map(s => kart(c, s))}</div></section>` : ""}
-        ${turler.length ? html`<section class="bolum">${bolumBasligi("Türler")}<div class="tur-izgara">${turler.map(t => html`<a class="tur-kutu" style="--c:${TUR_RENK[t] || "#8b5cff"}" href="${t === "Fantastik" && webtoonlar.some(fantastikWebtoonMu) ? FANTASTIK_WEBTOON_YOLU : `/kesfet?tur=${encodeURIComponent(t)}`}">${t}</a>`)}</div></section>` : ""}
+        ${turler.length ? html`<section class="bolum">${bolumBasligi("Türler")}<div class="tur-izgara">${turler.map(t => html`<a class="tur-kutu" style="--c:${TUR_RENK[t] || "#8b5cff"}" href="${turYolu(t)}">${t}</a>`)}</div></section>` : ""}
         <section class="bolum">${bolumBasligi("Webtoon rehberleri", "", "/blog", "kitap")}${yaziKartlari()}</section>
       </div>`
   });
@@ -355,6 +348,7 @@ export async function kesfet(c) {
     const p = new URLSearchParams();
     for (const ad of ["tur", "durum", "bicim", "sira"]) if (q.get(ad)) p.set(ad, q.get(ad));
     if (v) p.set(k, v); else p.delete(k);
+    if (k === "tur" && v && p.size === 1) return turYolu(v);
     const t = p.toString();
     return `/kesfet${t ? `?${t}` : ""}`;
   };
@@ -367,7 +361,7 @@ export async function kesfet(c) {
     aciklama: "Fantastik, komedi, romantik ve aksiyon webtoonlarını türe ve yayın durumuna göre filtrele. Yeni çıkan ya da en çok okunan Türkçe serileri bul.",
     ogGorsel: l.length ? afisUrl(c, l[0]) : "", jsonld: seriListesi(c, l),
     govde: html`<div class="kap kesfet-sayfa">
-      <div class="sayfa-bas"><h1>Keşfet</h1><p>${l.length} seri${hepsi.some(fantastikWebtoonMu) ? html` · <a class="vurgu" href="${FANTASTIK_WEBTOON_YOLU}">Fantastik webtoon oku</a>` : ""}</p></div>
+      <div class="sayfa-bas"><h1>Keşfet</h1><p>${l.length} seri${seckiler.filter(x => dizineUygun(seckiSerileri(hepsi, x))).map(x => html` · <a class="vurgu" href="${x.yol}">${x.ad} webtoon oku</a>`)}</p></div>
       ${kesfetSekmeleri(false)}
       <div class="kesfet-icerik">
         <div class="filtreler">
@@ -387,42 +381,50 @@ export async function kesfet(c) {
   });
 }
 
-export async function fantastikWebtoon(c) {
-  c.aktif = "fantastik";
+export async function turSayfasi(c, secim) {
+  c.aktif = secim.anahtar;
   const simdi = Date.now();
-  const seriler = (await V.seriler(c.env, c.ozellik, simdi)).filter(fantastikWebtoonMu);
-  if (!seriler.length) return hataSayfasi(c, 404);
+  const katalog = await V.seriler(c.env, c.ozellik, simdi);
+  const liste = seckiSerileri(katalog, secim);
+  if (!liste.length) return hataSayfasi(c, 404);
 
   const ilkBolumler = await V.ilkWebtoonBolumleri(c.env);
-  const baslik = "Türkçe Fantastik Webtoon Oku";
-  const aciklama = "Zindan komedisinden zaman döngülerine, Vertales’in Türkçe fantastik webtoonlarını keşfet ve ücretsiz bölümlerden okumaya başla.";
+  const baslik = `Türkçe ${secim.ad} Webtoon Oku`;
+  const diger = seckiler.filter(x => x !== secim && dizineUygun(seckiSerileri(katalog, x)));
   return sayfa(c, {
-    baslik, aciklama, kanonik: FANTASTIK_WEBTOON_YOLU,
-    ustler: [["Keşfet", "/kesfet"]], jsonld: seriListesi(c, seriler),
-    ogGorsel: medyaUrl(c, seriler[0].afis || seriler[0].kapak),
+    baslik, aciklama: secim.aciklama, kanonik: secim.yol,
+    robots: dizineUygun(liste) ? "" : "noindex, follow",
+    ustler: [["Keşfet", "/kesfet"]], jsonld: seriListesi(c, liste),
+    ogGorsel: medyaUrl(c, liste[0].afis || liste[0].kapak),
     govde: html`<div class="kap fantastik-sayfa">
       <header class="sayfa-bas">
         <h1>${baslik}</h1>
-        <p>Zindan komedisi, cehennemde ofis hayatı ve zaman döngüleri. Hikâyeni seç, ilk bölümden okumaya başla.</p>
+        <p>${secim.giris}</p>
+        <nav class="cipler secki-gecis" aria-label="Diğer türler">
+          ${diger.map(x => html`<a class="cip" href="${x.yol}">${x.ad}</a>`)}
+          <a class="cip" href="/kesfet?tur=${encodeURIComponent(secim.ad)}">Filtrele</a>
+          <a class="cip" href="/kesfet">Tüm türler</a>
+        </nav>
       </header>
-      <div class="fantastik-liste">${seriler.map(s => {
+      <div class="fantastik-liste">${liste.map((s, i) => {
         const ilk = ilkBolumler.get(s.id);
-        const ucretsiz = ilk && erisimDurumu(ilk, { simdi, ozellik: c.ozellik }).acik;
+        const ucretsiz = ilk?.panel && ilk.yayin <= simdi && erisimDurumu(ilk, { simdi, ozellik: c.ozellik }).tur === "ucretsiz";
+        const [tema, not] = secim.notlar.get(s.slug) || [s.turler.join(" · "), s.ozet || s.aciklama];
         return html`<article class="fantastik-kart">
           <a class="kart-kapak" href="${seriUrl(s)}" aria-label="${s.ad} seri sayfası">
-            <img src="${kapakUrl(c, s)}" alt="" loading="lazy" decoding="async">
+            <img src="${seckiKapagi(s) || kapakUrl(c, s)}" alt="${s.ad} kapağı" loading="${i ? "lazy" : "eager"}" fetchpriority="${i ? "auto" : "high"}" decoding="async">
           </a>
           <div class="fantastik-metin">
-            <p class="kart-tur">${s.turler.join(" · ")}</p>
+            <p class="kart-tur">${tema} · ${s.bolum_sayisi} bölüm</p>
             <h2><a href="${seriUrl(s)}">${s.ad}</a></h2>
-            <p>${fantastikNotlar.get(s.slug) || s.ozet || s.aciklama}</p>
+            <p>${not}</p>
             ${ucretsiz
-              ? html`<a class="btn btn-ana btn-kucuk" href="${bolumUrl(s, ilk)}">İlk bölümü ücretsiz oku</a>`
+              ? html`<a class="btn btn-ana btn-kucuk" href="${bolumUrl(s, ilk)}" aria-label="${s.ad} ilk bölümü ücretsiz oku">İlk bölümü ücretsiz oku</a>`
               : html`<a class="btn btn-ikinci btn-kucuk" href="${seriUrl(s)}">Seriyi incele</a>`}
           </div>
         </article>`;
       })}</div>
-      <p class="rehber-davet">Hangisini seçeceğine karar veremediysen <a href="/blog/webtoon-onerileri">5 Türkçe webtoon önerisine</a> göz at.</p>
+      <p class="rehber-davet">Karar veremediysen <a href="/blog/webtoon-onerileri">5 Türkçe webtoon önerisine</a> göz at.</p>
     </div>`
   });
 }
@@ -438,7 +440,7 @@ export async function ara(c) {
     govde: html`<div class="kap">
       <div class="sayfa-bas"><h1>Ara</h1></div>
       <form class="satir-form genis" action="/ara" method="get" role="search"><input name="q" type="search" value="${sorgu}" placeholder="Seri, yazar veya tür" aria-label="Ara" ${sorgu ? "" : ham("autofocus")}><button class="btn btn-ana btn-kucuk" type="submit">Ara</button></form>
-      ${!sorgu ? html`<div class="cipler" style="margin-top:12px">${turler.map(t => html`<a class="cip" href="/kesfet?tur=${encodeURIComponent(t)}">${t}</a>`)}</div>`
+      ${!sorgu ? html`<div class="cipler" style="margin-top:12px">${turler.map(t => html`<a class="cip" href="${turYolu(t)}">${t}</a>`)}</div>`
         : sonuc.length ? html`<p class="sonuc-sayisi">"${sorgu}" için ${sonuc.length} sonuç</p>${sonuc.length <= 3 ? tanitimKartlari(c, sonuc) : html`<div class="izgara">${sonuc.map(s => kart(c, s))}</div>`}`
         : bosDurum("ara", `"${sorgu}" bulunamadı`, "Başka bir kelime dene ya da türlere göz at.", html`<a class="btn btn-ikinci" href="/kesfet">Serileri keşfet</a>`)}
     </div>`
@@ -536,7 +538,7 @@ export async function seriSayfasi(c, { slug }) {
             <h1 id="seri-baslik">${s.ad}</h1>
             <div class="yazar">${s.yazar}</div>
             ${s.ozet ? html`<p class="seri-ozet">${s.ozet}</p>` : ""}
-            <div class="seri-turler">${s.turler.map(t => html`<a href="${t === "Fantastik" && !dikey ? FANTASTIK_WEBTOON_YOLU : `/kesfet?tur=${encodeURIComponent(t)}`}">${t}</a>`)}</div>
+            <div class="seri-turler">${s.turler.map(t => html`<a href="${turYolu(t, dikey)}">${t}</a>`)}</div>
             <div class="istatistik">
               ${yayinda.length ? html`<span>${ik("liste")}${yayinda.length} bölüm</span>` : ""}
               ${s.okunma ? html`<span>${ik("goz")}${sayi(s.okunma)} ${dikey ? "izlenme" : "okunma"}</span>` : ""}
@@ -720,7 +722,7 @@ export async function okuyucu(c, s, b, bolumler, acilanlar, { onizleme = false }
       image: c.url.origin + bolumDilimUrl(sayfalar[0].anahtar)
     } : null,
     govdeSinifi: "okuma",
-    govde: html`<div class="okuyucu" data-okuyucu data-bolum="${b.id}" data-seri="${s.id}" data-konum="${konum}"${onizleme ? ham(" data-onizleme") : ""}>
+    govde: html`<div class="okuyucu" data-okuyucu data-bolum="${b.id}" data-seri="${s.id}" data-bolum-no="${b.no}" data-erisim="${genel ? "ucretsiz" : b.erisim}" data-konum="${konum}"${onizleme ? ham(" data-onizleme") : ""}>
       <div class="ok-cubuk" data-ok-cubuk aria-hidden="true"></div>
       <header class="ok-ust"><div class="kap">
         <a class="ikon-btn" href="${onizleme ? `/yonetim/bolum/${b.id}` : seriUrl(s)}" aria-label="${onizleme ? "Yönetime dön" : "Seriye dön"}">${ik("geri")}</a>
@@ -731,7 +733,7 @@ export async function okuyucu(c, s, b, bolumler, acilanlar, { onizleme = false }
       <div class="sayfalar" data-sayfalar>
         ${b.aciklama ? html`<p class="ok-aciklama">${b.aciklama}</p>` : ""}
         ${sayfalar.length
-        ? sayfalar.map((p, n) => html`<img src="${bolumDilimUrl(p.anahtar)}" width="${p.genislik}" height="${p.yukseklik}" alt="${s.ad}, Bölüm ${b.no}, görsel ${n + 1}/${sayfalar.length}" loading="${n < 3 ? "eager" : "lazy"}" decoding="async">`)
+        ? sayfalar.map((p, n) => html`<img src="${bolumDilimUrl(p.anahtar)}" width="${p.genislik}" height="${p.yukseklik}" alt="${s.ad}, Bölüm ${b.no}${b.ad ? ` · ${b.ad}` : ""}, görsel ${n + 1}/${sayfalar.length}" fetchpriority="${n ? "auto" : "high"}" loading="${n < 3 ? "eager" : "lazy"}" decoding="async">`)
         : html`<div class="bos">${ik("kitap")}<b>Bu bölümün görselleri henüz yüklenmedi</b></div>`}</div>
       <section class="ok-son">
         <div class="ok-son-kart">
@@ -1005,7 +1007,7 @@ export async function siteHaritasi(c) {
   for (const yol of ["/", "/takvim", "/blog", "/sayfa/hakkimizda", "/sayfa/iletisim", "/sayfa/yaraticilar"]) ekle(yol);
   for (const y of yazilar) ekle(y.yol, y.tarih, y.resim);
   if (liste.length) ekle("/kesfet");
-  if (liste.some(fantastikWebtoonMu)) ekle(FANTASTIK_WEBTOON_YOLU);
+  for (const x of seckiler) if (dizineUygun(seckiSerileri(liste, x))) ekle(x.yol);
   if (liste.some(dikeyMi)) ekle("/diziler");
   const seri = new Map(liste.map(s => [s.id, s]));
   const guncel = new Map(liste.map(s => [s.id, s.guncelleme]));

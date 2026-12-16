@@ -2,7 +2,8 @@
 import {avatar} from '../web-okur.js';
 import { html, jsonGom } from "../html.js";
 import { htmlYanit, SURUM } from "../cekirdek.js";
-import { FANTASTIK_WEBTOON_YOLU, ik } from "./bilesenler.js";
+import { seckiler } from "./seckiler.js";
+import { ik } from "./bilesenler.js";
 import { sayfaVerisi } from "./seo.js";
 
 export function menuOgeleri(c) {
@@ -11,7 +12,7 @@ export function menuOgeleri(c) {
     c.ozellik.dikeyDizi && { yol: "/diziler", ad: "Diziler", ikon: "film", anahtar: "diziler" },
     { yol: "/takvim", ad: "Takvim", ikon: "takvim", anahtar: "takvim" },
     { yol: "/kesfet", ad: "Keşfet", ikon: "pusula", anahtar: "kesfet" },
-    { yol: FANTASTIK_WEBTOON_YOLU, ad: "Fantastik", ikon: "kitap", anahtar: "fantastik", ustte: true },
+    ...seckiler.map(({ yol, ad, anahtar }) => ({ yol, ad, anahtar, ikon: "kitap", ustte: true })),
     { yol: "/kitaplik", ad: "Kitaplık", ikon: "kitap", anahtar: "kitaplik" }
   ].filter(Boolean);
 }
@@ -57,7 +58,7 @@ function altBilgi(c) {
         <li><a href="/takvim">Yayın takvimi</a></li>
         <li><a href="/kesfet?durum=tamamlandi">Tamamlanan seriler</a></li>
         <li><a href="/kesfet?sira=yeni">Yeni seriler</a></li>
-        <li><a href="${FANTASTIK_WEBTOON_YOLU}">Fantastik webtoonlar</a></li>
+        ${seckiler.map(x => html`<li><a href="${x.yol}">${x.ad} webtoonlar</a></li>`)}
         <li><a href="/blog">Webtoon rehberleri</a></li>
         ${c.ozellik.dikeyDizi ? html`<li><a href="/diziler">Dikey diziler</a></li>` : ""}
       </ul></div>
@@ -95,7 +96,7 @@ export function sayfa(c, { baslik, aciklama = "", govde, govdeSinifi = "", kanon
   const olcumKimligi = c.env.GA4_OLCUM_KIMLIGI || "";
   const genel = durum === 200 && Boolean(kanonikUrl) && !robots.includes("noindex");
   const veri = genel && sayfaVerisi(c, { url: kanonikUrl, baslik, aciklama: aciklamaMetni, gorsel: ogUrl, icerik: jsonld, ustler });
-  const webAnalitik = c.guvenli && !c.gelistirme && genel;
+  const webAnalitik = c.guvenli && !c.gelistirme && genel && !["yonetici", "yaratici"].includes(c.kullanici?.rol);
   const analitik = webAnalitik && /^G-[A-Z0-9]+$/.test(olcumKimligi);
   let bildirim = c.damgaOdulu ? "5 damga tamamlandı. 1 jeton kazandın!" : "";
   if (c.cerezler.vt_bildirim) {
@@ -125,7 +126,7 @@ ${ogUrl ? html`<meta property="og:image" content="${ogUrl}"><meta name="twitter:
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/fontlar/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/site.css?v=${SURUM}">
+<link rel="stylesheet" href="/css/site.css?v=${SURUM}-seo1">
 <link rel="stylesheet" href="/css/okuma.css?v=${SURUM}">
 ${["/okur", "/oduller"].includes(c.url.pathname) ? html`<link rel="stylesheet" href="/css/merkez.css?v=${SURUM}">` : ""}
 ${veri ? html`<script type="application/ld+json">${jsonGom(veri)}</script>` : ""}
@@ -150,7 +151,7 @@ ${bildirim ? html`<div class="bildirim" role="status" data-bildirim>${bildirim}<
   <div class="modal-bas"><h2 id="kur-bas">Vertales’i yükle</h2><button class="ikon-btn" type="button" data-kur-kapat aria-label="Kapat">${ik("kapat")}</button></div>
   <p data-kur-yardim></p>
 </dialog>
-<script src="/js/site.js?v=${SURUM}" defer></script>
+<script src="/js/site.js?v=${SURUM}-seo1" defer></script>
 <script src="/js/merkez.js?v=${SURUM}" defer></script>
 <script src="/js/okur.js?v=${SURUM}" defer></script>
 </body>

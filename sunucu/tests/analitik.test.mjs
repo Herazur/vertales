@@ -36,3 +36,11 @@ test("Özel, önizleme, hata ve geliştirme sayfaları ölçüm dışında kalı
     assert.match(cevap.headers.get("cache-control"), /no-transform/);
   }
 });
+
+test("Yönetici ve yaratıcı oturumları GA4 okur ölçümünden çıkarılır", async () => {
+  for (const rol of ["yonetici", "yaratici", "okur"]) {
+    const html = await yanit({ env: { SITE_ADI: "Vertales", GA4_OLCUM_KIMLIGI: "G-TEST" },
+      kullanici: { rol, ad: "Deniz", eposta: "test@example.org" } }).text();
+    assert.equal(html.includes('data-analitik="G-TEST"'), rol === "okur");
+  }
+});
